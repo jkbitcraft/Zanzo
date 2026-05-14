@@ -1,0 +1,24 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "zanzo-93c3d",
+          "appId": "1:547251268703:android:b4a7fa0ffe32cc7e187fea",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "zanzo-93c3d",
+          "configurations": {
+            "android": "1:547251268703:android:b4a7fa0ffe32cc7e187fea"
+          }
+        }
+      }
+    }
+  },
+  "storage": {
+    "rules": "storage.rules"
+  }
+}
