@@ -41,6 +41,20 @@ dependencies:
   cloud_firestore: ^6.3.0
   firebase_storage: ^13.3.0
 
+  # Map stack with persistent tile cache
+  flutter_map: ^8.0.0
+  flutter_map_cache: ^1.5.1
+  dio: ^5.7.0
+  dio_cache_interceptor_file_store: ^1.2.2
+  path_provider: ^2.1.5
+  latlong2: ^0.9.1
+
+  # Device + utils
+  geolocator: ^14.0.2
+  image_picker: ^1.2.0
+  uuid: ^4.5.3
+  shared_preferences: ^2.5.3
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
