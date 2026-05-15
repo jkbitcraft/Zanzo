@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../screens/settings/settings_screen.dart';
 import '../screens/splash/splash_screen.dart';
 import '../theme/zanzo_theme.dart';
 
@@ -12,7 +13,11 @@ class ZanzoApp extends StatelessWidget {
       title: 'Zanzo',
       theme: ZanzoTheme.light(),
       darkTheme: ZanzoTheme.dark(),
-      home: const SplashScreen(),
+      routes: {
+        '/': (context) => const SplashScreen(),
+        '/app': (context) => const SettingsScreen(),
+      },
+      initialRoute: '/',
     );
   }
 }
