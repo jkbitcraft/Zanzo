@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 
 import 'firebase_options.dart';
 import 'src/app/zanzo_app.dart';
+import 'src/shared/settings/app_settings.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  await AppSettingsController.instance.load();
   runApp(const ZanzoApp());
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../shared/settings/app_settings.dart';
+
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -10,13 +12,46 @@ class SettingsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          _SectionHeader(label: 'General'),
+          _SectionHeader(label: 'Appearance'),
           _SettingsCard(
             children: [
-              ListTile(
-                leading: const Icon(Icons.settings_outlined),
-                title: const Text('Settings'),
-                subtitle: const Text('More options coming soon.'),
+              ValueListenableBuilder(
+                valueListenable: AppSettingsController.instance.settings,
+                builder: (context, settings, _) {
+                  return ListTile(
+                    leading: const Icon(Icons.brightness_6_outlined),
+                    title: const Text('Theme'),
+                    subtitle: Text(
+                      switch (settings.themeMode) {
+                        ThemeMode.system => 'Match system',
+                        ThemeMode.light => 'Light',
+                        ThemeMode.dark => 'Dark',
+                      },
+                    ),
+                    trailing: DropdownButton<ThemeMode>(
+                      value: settings.themeMode,
+                      underline: const SizedBox.shrink(),
+                      onChanged: (mode) {
+                        if (mode == null) return;
+                        AppSettingsController.instance.setThemeMode(mode);
+                      },
+                      items: const [
+                        DropdownMenuItem(
+                          value: ThemeMode.system,
+                          child: Text('System'),
+                        ),
+                        DropdownMenuItem(
+                          value: ThemeMode.light,
+                          child: Text('Light'),
+                        ),
+                        DropdownMenuItem(
+                          value: ThemeMode.dark,
+                          child: Text('Dark'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
             ],
           ),
