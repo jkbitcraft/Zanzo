@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../screens/settings/settings_screen.dart';
+import '../screens/nav/nav_shell.dart';
 import '../screens/splash/splash_screen.dart';
 import '../shared/settings/app_settings.dart';
 import '../theme/zanzo_theme.dart';
@@ -20,7 +20,7 @@ class ZanzoApp extends StatelessWidget {
           themeMode: settings.themeMode,
           routes: {
             '/': (context) => const SplashScreen(),
-            '/app': (context) => const SettingsScreen(),
+            '/app': (context) => const NavShell(),
           },
           initialRoute: '/',
         );
