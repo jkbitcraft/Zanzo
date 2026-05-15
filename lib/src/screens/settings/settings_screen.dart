@@ -55,6 +55,19 @@ class SettingsScreen extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 16),
+          _SectionHeader(label: 'About'),
+          _SettingsCard(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.info_outline),
+                title: const Text('Zanzo'),
+                subtitle: const Text(
+                  'Anonymous notes, pinned to real places. Notes expire after 7 days.',
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
