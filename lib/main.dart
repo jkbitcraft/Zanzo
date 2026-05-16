@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'firebase_options.dart';
 import 'src/app/zanzo_app.dart';
+import 'src/shared/map/osm_tile_provider.dart';
 import 'src/shared/settings/app_settings.dart';
 
 Future<void> main() async {
@@ -11,5 +12,6 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
   await AppSettingsController.instance.load();
+  await OsmTileCache.init();
   runApp(const ZanzoApp());
 }
