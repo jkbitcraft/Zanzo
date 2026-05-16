@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import '../../features/auth/data/auth_service.dart';
 
 class SignInSheet extends StatefulWidget {
   const SignInSheet({super.key});
@@ -8,10 +11,14 @@ class SignInSheet extends StatefulWidget {
 }
 
 class _SignInSheetState extends State<SignInSheet> {
+  final _auth = AuthService(FirebaseAuth.instance);
+
   final _email = TextEditingController();
   final _password = TextEditingController();
 
   bool _isLogin = true;
+  bool _busy = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -20,10 +27,20 @@ class _SignInSheetState extends State<SignInSheet> {
     super.dispose();
   }
 
-  void _showSnack(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+  Future<void> _run(Future<void> Function() fn) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await fn();
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -49,6 +66,7 @@ class _SignInSheetState extends State<SignInSheet> {
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: const [AutofillHints.email],
                 decoration: const InputDecoration(labelText: 'Email'),
+                enabled: !_busy,
               ),
               const SizedBox(height: 12),
               TextField(
@@ -56,19 +74,42 @@ class _SignInSheetState extends State<SignInSheet> {
                 obscureText: true,
                 autofillHints: const [AutofillHints.password],
                 decoration: const InputDecoration(labelText: 'Password'),
+                enabled: !_busy,
               ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
               const SizedBox(height: 16),
               FilledButton(
-                onPressed: () => _showSnack(
-                  _isLogin
-                      ? 'Sign-in coming soon.'
-                      : 'Account creation coming soon.',
-                ),
+                onPressed: _busy
+                    ? null
+                    : () => _run(() async {
+                          final email = _email.text.trim();
+                          final pass = _password.text;
+                          if (email.isEmpty || pass.isEmpty) {
+                            throw StateError('Email and password required.');
+                          }
+                          if (_isLogin) {
+                            await _auth.signInWithEmail(
+                              email: email,
+                              password: pass,
+                            );
+                          } else {
+                            await _auth.registerWithEmail(
+                              email: email,
+                              password: pass,
+                            );
+                          }
+                        }),
                 child: Text(_isLogin ? 'Sign in' : 'Create account'),
               ),
               const SizedBox(height: 8),
               TextButton(
-                onPressed: () => setState(() => _isLogin = !_isLogin),
+                onPressed: _busy ? null : () => setState(() => _isLogin = !_isLogin),
                 child: Text(
                   _isLogin
                       ? 'Need an account? Create one'
@@ -89,3 +130,4 @@ class _SignInSheetState extends State<SignInSheet> {
     );
   }
 }
+
