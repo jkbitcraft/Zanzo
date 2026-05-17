@@ -88,22 +88,20 @@ class PostsRepository {
     return n.difference(post.createdAt) <= editWindow;
   }
 
-  /// Update the editable fields on a post. Caller is responsible for enforcing
-  /// the edit window in the UI; rules should also enforce server-side.
+  /// Update the editable fields on a post (enforced in Firestore rules).
   Future<void> updatePost({
     required String postId,
     required String content,
-    String? locationLabel,
+    required String locationLabel,
   }) async {
     await _firestore.collection('posts').doc(postId).update({
       'content': content,
-      'locationLabel':
-          (locationLabel == null || locationLabel.isEmpty) ? null : locationLabel,
+      'locationLabel': locationLabel.trim(),
       'editedAt': Timestamp.now(),
     });
   }
 
-  /// Soft-delete a post (mirrors the admin moderation flow).
+  /// Soft-delete a post.
   Future<void> softDeletePost(String postId) async {
     await _firestore.collection('posts').doc(postId).update({
       'isDeleted': true,

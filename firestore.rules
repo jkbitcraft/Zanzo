@@ -14,16 +14,57 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isAdmin() {
-      return isSignedIn()
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    function isOwner() {
+      return isSignedIn() && resource.data.userId == request.auth.uid;
     }
 
-    // Role doc is written manually in the console (e.g. users/{uid}.role = "admin").
-    match /users/{userId} {
-      allow read: if isSignedIn() && request.auth.uid == userId;
-      allow write: if false;
+    function validContent(content) {
+      return content is string && content.size() > 0 && content.size() <= 100;
+    }
+
+    function validLocationLabel(label) {
+      return label is string && label.size() > 0 && label.size() <= 200;
+    }
+
+    function unchangedPostCore() {
+      return request.resource.data.userId == resource.data.userId
+        && request.resource.data.postId == resource.data.postId
+        && request.resource.data.coordinates == resource.data.coordinates
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.expiresAt == resource.data.expiresAt
+        && request.resource.data.mediaUrl == resource.data.mediaUrl;
+    }
+
+    function withinEditWindow() {
+      return request.time < resource.data.createdAt + duration.value(30, 'm');
+    }
+
+    // Owner edit: content + location label + editedAt only, within 30 minutes.
+    function isAuthorEdit() {
+      return isOwner()
+        && resource.data.isDeleted == false
+        && request.resource.data.isDeleted == false
+        && withinEditWindow()
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['content', 'locationLabel', 'editedAt'])
+        && unchangedPostCore()
+        && validContent(request.resource.data.content)
+        && validLocationLabel(request.resource.data.locationLabel)
+        && request.resource.data.editedAt is timestamp;
+    }
+
+    // Owner soft-delete: anytime (not limited to the edit window).
+    function isAuthorSoftDelete() {
+      return isOwner()
+        && resource.data.isDeleted == false
+        && request.resource.data.isDeleted == true
+        && request.resource.data.deletedAt is timestamp
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['isDeleted', 'deletedAt'])
+        && unchangedPostCore()
+        && request.resource.data.content == resource.data.content
+        && request.resource.data.locationLabel == resource.data.locationLabel
+        && request.resource.data.editedAt == resource.data.editedAt;
     }
 
     match /posts/{postId} {
@@ -32,18 +73,23 @@ service cloud.firestore {
       allow read: if resource.data.isDeleted == false;
 
       allow create: if isSignedIn()
+        && request.resource.data.postId == postId
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.isDeleted == false
-        && request.resource.data.content is string
-        && request.resource.data.content.size() > 0
-        && request.resource.data.content.size() <= 100;
+        && request.resource.data.editedAt == null
+        && validContent(request.resource.data.content)
+        && validLocationLabel(request.resource.data.locationLabel)
+        && request.resource.data.coordinates is latlng
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.createdAt <= request.resource.data.expiresAt
+        && (
+          !('mediaUrl' in request.resource.data)
+          || request.resource.data.mediaUrl == null
+          || request.resource.data.mediaUrl is string
+        );
 
-      allow update: if isSignedIn() && (
-        (resource.data.userId == request.auth.uid
-          && request.resource.data.userId == resource.data.userId
-          && request.resource.data.postId == resource.data.postId)
-        || isAdmin()
-      );
+      allow update: if isAuthorEdit() || isAuthorSoftDelete();
 
       allow delete: if false;
     }
