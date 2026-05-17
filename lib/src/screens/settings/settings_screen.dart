@@ -69,7 +69,55 @@ class SettingsScreen extends StatelessWidget {
                   );
                 },
               ),
-              const Divider(height: 1),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _SettingsCard(
+            children: [
+              ValueListenableBuilder(
+                valueListenable: AppSettingsController.instance.settings,
+                builder: (context, settings, _) {
+                  return ListTile(
+                    leading: const Icon(Icons.map_outlined),
+                    title: const Text('Map'),
+                    subtitle: Text(
+                      switch (settings.mapStyle) {
+                        MapStylePreference.followAppTheme =>
+                          'Match app theme',
+                        MapStylePreference.light => 'Light',
+                        MapStylePreference.dark => 'Dark',
+                      },
+                    ),
+                    trailing: DropdownButton<MapStylePreference>(
+                      value: settings.mapStyle,
+                      underline: const SizedBox.shrink(),
+                      onChanged: (style) {
+                        if (style == null) return;
+                        AppSettingsController.instance.setMapStyle(style);
+                      },
+                      items: const [
+                        DropdownMenuItem(
+                          value: MapStylePreference.followAppTheme,
+                          child: Text('Match app theme'),
+                        ),
+                        DropdownMenuItem(
+                          value: MapStylePreference.light,
+                          child: Text('Light'),
+                        ),
+                        DropdownMenuItem(
+                          value: MapStylePreference.dark,
+                          child: Text('Dark'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _SettingsCard(
+            children: [
               ValueListenableBuilder(
                 valueListenable: AppSettingsController.instance.settings,
                 builder: (context, settings, _) {

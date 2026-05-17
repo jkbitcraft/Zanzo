@@ -224,6 +224,10 @@ class _HomeScreenState extends State<HomeScreen> {
               builder: (context, settings, _) {
                 final pinColor = settings.pinColor;
                 final pinIcon = settings.pinIcon;
+                final tileUrl = cartoBasemapUrlTemplate(
+                  settings: settings,
+                  platformBrightness: Theme.of(context).brightness,
+                );
 
                 return FlutterMap(
                   mapController: _mapController,
@@ -238,8 +242,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   children: [
                     TileLayer(
-                      urlTemplate:
-                          'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+                      key: ValueKey(tileUrl),
+                      urlTemplate: tileUrl,
                       subdomains: const ['a', 'b', 'c', 'd'],
                       tileProvider: OsmTileCache.provider,
                       userAgentPackageName: 'com.zanzo.zanzo',
