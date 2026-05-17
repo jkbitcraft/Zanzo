@@ -262,9 +262,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     minZoom: 14,
                     maxZoom: 19.5,
                     interactionOptions: const InteractionOptions(
-                      flags: InteractiveFlag.pinchZoom |
-                          InteractiveFlag.drag |
-                          InteractiveFlag.doubleTapZoom,
+                      flags: InteractiveFlag.none,
                     ),
                   ),
                   children: [
