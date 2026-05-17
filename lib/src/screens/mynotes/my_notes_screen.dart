@@ -8,6 +8,7 @@ import '../../features/posts/data/posts_repository.dart';
 import '../../features/posts/domain/post.dart';
 import '../../shared/widgets/image_popup.dart';
 import '../auth/sign_in_sheet.dart';
+import '../create/create_note_screen.dart' show kNoteMaxLength;
 
 class MyNotesScreen extends StatelessWidget {
   const MyNotesScreen({super.key});
@@ -134,7 +135,7 @@ class _MyNotesListState extends State<_MyNotesList> {
           itemCount: posts.length,
           separatorBuilder: (_, _) => const SizedBox(height: 8),
           itemBuilder: (context, i) {
-            return _MyNoteCard(post: posts[i]);
+            return _MyNoteCard(post: posts[i], repo: _repo);
           },
         );
       },
@@ -143,9 +144,10 @@ class _MyNotesListState extends State<_MyNotesList> {
 }
 
 class _MyNoteCard extends StatelessWidget {
-  const _MyNoteCard({required this.post});
+  const _MyNoteCard({required this.post, required this.repo});
 
   final Post post;
+  final PostsRepository repo;
 
   String _formatRemaining(Duration d) {
     if (d.isNegative || d == Duration.zero) return 'Expired';
@@ -276,15 +278,7 @@ class _MyNoteCard extends StatelessWidget {
                   ),
                 const Spacer(),
                 TextButton.icon(
-                  onPressed: canEdit
-                      ? () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Editing coming soon.'),
-                            ),
-                          );
-                        }
-                      : null,
+                  onPressed: canEdit ? () => _onEdit(context) : null,
                   icon: const Icon(Icons.edit_outlined, size: 18),
                   label: const Text('Edit'),
                 ),
@@ -306,6 +300,175 @@ class _MyNoteCard extends StatelessWidget {
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onEdit(BuildContext context) async {
+    final result = await showModalBottomSheet<_EditResult>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _EditNoteSheet(post: post),
+    );
+    if (result == null) return;
+    if (!context.mounted) return;
+
+    try {
+      await repo.updatePost(
+        postId: post.postId,
+        content: result.content,
+        locationLabel: result.locationLabel,
+      );
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Note updated.')),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Update failed: $e')),
+      );
+    }
+  }
+}
+
+class _EditResult {
+  const _EditResult({required this.content, required this.locationLabel});
+
+  final String content;
+  final String? locationLabel;
+}
+
+class _EditNoteSheet extends StatefulWidget {
+  const _EditNoteSheet({required this.post});
+
+  final Post post;
+
+  @override
+  State<_EditNoteSheet> createState() => _EditNoteSheetState();
+}
+
+class _EditNoteSheetState extends State<_EditNoteSheet> {
+  late final TextEditingController _content;
+  late final TextEditingController _label;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _content = TextEditingController(text: widget.post.content);
+    _label = TextEditingController(text: widget.post.locationLabel ?? '');
+  }
+
+  @override
+  void dispose() {
+    _content.dispose();
+    _label.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.of(context).viewInsets.bottom;
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottom),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Edit note',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _content,
+                maxLines: 5,
+                minLines: 3,
+                maxLength: kNoteMaxLength,
+                decoration: const InputDecoration(
+                  labelText: 'Your note',
+                  border: OutlineInputBorder(),
+                  counterText: '',
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 4, left: 4),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: ListenableBuilder(
+                    listenable: _content,
+                    builder: (context, _) {
+                      final len = _content.text.characters.length;
+                      return Text(
+                        '$len/$kNoteMaxLength',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: len >= kNoteMaxLength
+                                  ? Theme.of(context).colorScheme.error
+                                  : Theme.of(context).colorScheme.outline,
+                            ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _label,
+                decoration: const InputDecoration(
+                  labelText: 'Description (optional)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Cancel'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () {
+                        final text = _content.text.trim();
+                        if (text.isEmpty) {
+                          setState(() => _error = 'Please write something.');
+                          return;
+                        }
+                        Navigator.pop(
+                          context,
+                          _EditResult(
+                            content: text,
+                            locationLabel: _label.text.trim().isEmpty
+                                ? null
+                                : _label.text.trim(),
+                          ),
+                        );
+                      },
+                      child: const Text('Save'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
