@@ -22,8 +22,14 @@ service cloud.firestore {
       return content is string && content.size() > 0 && content.size() <= 100;
     }
 
-    function validLocationLabel(label) {
-      return label is string && label.size() > 0 && label.size() <= 200;
+    // Optional human-readable place name; geotag ([coordinates]) is required on create.
+    function validOptionalLocationLabel() {
+      return !('locationLabel' in request.resource.data)
+        || request.resource.data.locationLabel == null
+        || (
+          request.resource.data.locationLabel is string
+          && request.resource.data.locationLabel.size() <= 200
+        );
     }
 
     function unchangedPostCore() {
@@ -39,7 +45,7 @@ service cloud.firestore {
       return request.time < resource.data.createdAt + duration.value(30, 'm');
     }
 
-    // Owner edit: content + location label + editedAt only, within 30 minutes.
+    // Owner edit: content + optional location label + editedAt only, within 30 minutes.
     function isAuthorEdit() {
       return isOwner()
         && resource.data.isDeleted == false
@@ -49,7 +55,7 @@ service cloud.firestore {
             .hasOnly(['content', 'locationLabel', 'editedAt'])
         && unchangedPostCore()
         && validContent(request.resource.data.content)
-        && validLocationLabel(request.resource.data.locationLabel)
+        && validOptionalLocationLabel()
         && request.resource.data.editedAt is timestamp;
     }
 
@@ -78,7 +84,7 @@ service cloud.firestore {
         && request.resource.data.isDeleted == false
         && request.resource.data.editedAt == null
         && validContent(request.resource.data.content)
-        && validLocationLabel(request.resource.data.locationLabel)
+        && validOptionalLocationLabel()
         && request.resource.data.coordinates is latlng
         && request.resource.data.createdAt is timestamp
         && request.resource.data.expiresAt is timestamp

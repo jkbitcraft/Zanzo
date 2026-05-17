@@ -369,7 +369,7 @@ class _EditResult {
   const _EditResult({required this.content, required this.locationLabel});
 
   final String content;
-  final String locationLabel;
+  final String? locationLabel;
 }
 
 class _EditNoteSheet extends StatefulWidget {
@@ -453,7 +453,7 @@ class _EditNoteSheetState extends State<_EditNoteSheet> {
               TextField(
                 controller: _label,
                 decoration: const InputDecoration(
-                  labelText: 'Location description',
+                  labelText: 'Description (optional)',
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -478,20 +478,18 @@ class _EditNoteSheetState extends State<_EditNoteSheet> {
                     child: FilledButton(
                       onPressed: () {
                         final text = _content.text.trim();
-                        final label = _label.text.trim();
                         if (text.isEmpty) {
                           setState(() => _error = 'Please write something.');
                           return;
                         }
-                        if (label.isEmpty) {
-                          setState(
-                            () => _error = 'Please add a location description.',
-                          );
-                          return;
-                        }
+                        final label = _label.text.trim();
                         Navigator.pop(
                           context,
-                          _EditResult(content: text, locationLabel: label),
+                          _EditResult(
+                            content: text,
+                            locationLabel:
+                                label.isEmpty ? null : label,
+                          ),
                         );
                       },
                       child: const Text('Save'),

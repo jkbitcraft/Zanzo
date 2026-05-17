@@ -92,11 +92,12 @@ class PostsRepository {
   Future<void> updatePost({
     required String postId,
     required String content,
-    required String locationLabel,
+    String? locationLabel,
   }) async {
     await _firestore.collection('posts').doc(postId).update({
       'content': content,
-      'locationLabel': locationLabel.trim(),
+      'locationLabel':
+          (locationLabel == null || locationLabel.isEmpty) ? null : locationLabel.trim(),
       'editedAt': Timestamp.now(),
     });
   }

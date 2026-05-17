@@ -178,13 +178,8 @@ class _CreateComposerState extends State<_CreateComposer> {
 
   Future<void> _submit() async {
     final text = _content.text.trim();
-    final label = _label.text.trim();
     if (text.isEmpty) {
       setState(() => _error = 'Please write something.');
-      return;
-    }
-    if (label.isEmpty) {
-      setState(() => _error = 'Please add a location description.');
       return;
     }
 
@@ -211,7 +206,7 @@ class _CreateComposerState extends State<_CreateComposer> {
         'postId': postId,
         'userId': widget.user.uid,
         'content': text,
-        'locationLabel': label,
+        'locationLabel': _label.text.trim().isEmpty ? null : _label.text.trim(),
         'coordinates': GeoPoint(pos.latitude, pos.longitude),
         'mediaUrl': mediaUrl,
         'createdAt': Timestamp.fromDate(now),
@@ -306,7 +301,7 @@ class _CreateComposerState extends State<_CreateComposer> {
             controller: _label,
             enabled: !_busy,
             decoration: const InputDecoration(
-              labelText: 'Location description',
+              labelText: 'Description (optional)',
               hintText: 'e.g., Under the big tree',
               border: OutlineInputBorder(),
             ),
