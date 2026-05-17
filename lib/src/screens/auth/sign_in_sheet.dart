@@ -18,6 +18,7 @@ class _SignInSheetState extends State<SignInSheet> {
 
   bool _isLogin = true;
   bool _busy = false;
+  bool _obscurePassword = true;
   String? _error;
 
   @override
@@ -71,9 +72,26 @@ class _SignInSheetState extends State<SignInSheet> {
               const SizedBox(height: 12),
               TextField(
                 controller: _password,
-                obscureText: true,
+                obscureText: _obscurePassword,
                 autofillHints: const [AutofillHints.password],
-                decoration: const InputDecoration(labelText: 'Password'),
+                decoration: InputDecoration(
+                  labelText: 'Password',
+                  suffixIcon: IconButton(
+                    onPressed: _busy
+                        ? null
+                        : () => setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            ),
+                    tooltip: _obscurePassword
+                        ? 'Show password'
+                        : 'Hide password',
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                  ),
+                ),
                 enabled: !_busy,
               ),
               if (_error != null) ...[
