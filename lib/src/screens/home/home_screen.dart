@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart' as ll;
 
 import '../../features/posts/data/posts_repository.dart';
 import '../../features/posts/domain/post.dart';
+import '../../shared/geo/geo_utils.dart';
 import '../../shared/geo/location_service.dart';
 import '../../shared/map/osm_tile_provider.dart';
 import '../../shared/settings/app_settings.dart';
@@ -25,6 +26,12 @@ class _HomeScreenState extends State<HomeScreen> {
   final _repo = PostsRepository(FirebaseFirestore.instance);
 
   static const double _kInitialZoom = 17.5;
+
+  /// Notes are only readable when the user is within this distance of them.
+  static const double _kUnlockMeters = 100;
+
+  /// Pins within this many metres of the tapped pin are shown together.
+  static const double _kClusterMeters = 5;
 
   final _mapController = MapController();
 
@@ -137,89 +144,40 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  /// Tapped pin first; other pins within [_kClusterMeters] follow, sorted by
+  /// distance from the tapped pin.
+  List<Post> _clusterAround(Post post) {
+    final lat = post.coordinates.latitude;
+    final lon = post.coordinates.longitude;
+    final cluster = <Post>[post];
+    final extras = _nearbyPosts.where((p) => p.postId != post.postId).map((p) {
+      final d = GeoUtils.distanceMeters(
+        lat1: lat,
+        lon1: lon,
+        lat2: p.coordinates.latitude,
+        lon2: p.coordinates.longitude,
+      );
+      return (post: p, distance: d);
+    }).where((entry) => entry.distance <= _kClusterMeters).toList()
+      ..sort((a, b) => a.distance.compareTo(b.distance));
+    cluster.addAll(extras.map((e) => e.post));
+    return cluster;
+  }
+
   void _onPinTap(Post post) {
-    final theme = Theme.of(context);
+    final userPos = _position;
+    if (userPos == null) return;
+
+    final cluster = _clusterAround(post);
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       showDragHandle: true,
       builder: (sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (post.userId == 'demo')
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      'Sample note — not a real post',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.primary,
-                      ),
-                    ),
-                  ),
-                Text(
-                  post.content,
-                  style: theme.textTheme.bodyLarge,
-                ),
-                if (post.mediaUrl != null && post.mediaUrl!.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  GestureDetector(
-                    onTap: () => showImagePopup(sheetContext, post.mediaUrl!),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: AspectRatio(
-                        aspectRatio: 16 / 9,
-                        child: Image.network(
-                          post.mediaUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Container(
-                            color: theme.colorScheme.surfaceContainerHighest,
-                            alignment: Alignment.center,
-                            child: Icon(
-                              Icons.broken_image_outlined,
-                              color: theme.colorScheme.outline,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Tap photo to enlarge',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.outline,
-                    ),
-                  ),
-                ],
-                if (post.locationLabel != null &&
-                    post.locationLabel!.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.place_outlined,
-                        size: 16,
-                        color: theme.colorScheme.outline,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          post.locationLabel!,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.outline,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
+        return _NoteClusterSheet(
+          posts: cluster,
+          userPosition: userPos,
+          unlockMeters: _kUnlockMeters,
         );
       },
     );
@@ -473,6 +431,217 @@ class _HomeScreenState extends State<HomeScreen> {
         tooltip: 'Refresh map and notes',
         child: const Icon(Icons.my_location),
       ),
+    );
+  }
+}
+
+String _approxDistanceLabel(double meters) {
+  final rounded = meters < 10
+      ? meters.round()
+      : meters < 100
+          ? (meters / 10).round() * 10
+          : (meters / 50).round() * 50;
+  return '~${rounded}m';
+}
+
+/// Bottom sheet listing every note in a pin cluster, with distance from the
+/// user and proximity lock (same rules as the reference app).
+class _NoteClusterSheet extends StatelessWidget {
+  const _NoteClusterSheet({
+    required this.posts,
+    required this.userPosition,
+    required this.unlockMeters,
+  });
+
+  final List<Post> posts;
+  final Position userPosition;
+  final double unlockMeters;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final count = posts.length;
+    final headerText = count == 1 ? 'Selected note' : 'Selected notes';
+
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: count == 1 ? 0.42 : 0.55,
+      minChildSize: 0.25,
+      maxChildSize: 0.9,
+      builder: (context, scrollController) {
+        return SafeArea(
+          top: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.sticky_note_2_outlined,
+                      size: 18,
+                      color: theme.colorScheme.tertiary,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      headerText,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (count > 1) ...[
+                      const Spacer(),
+                      Text(
+                        '$count',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: theme.colorScheme.outline,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Expanded(
+                child: ListView.separated(
+                  controller: scrollController,
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  itemCount: posts.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, i) {
+                    final post = posts[i];
+                    final metersFromUser = GeoUtils.distanceMeters(
+                      lat1: userPosition.latitude,
+                      lon1: userPosition.longitude,
+                      lat2: post.coordinates.latitude,
+                      lon2: post.coordinates.longitude,
+                    );
+                    final unlocked = metersFromUser <= unlockMeters;
+
+                    return Card(
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: BorderSide(
+                          color: theme.colorScheme.outlineVariant,
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: theme
+                                        .colorScheme.surfaceContainerHighest,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    _approxDistanceLabel(metersFromUser),
+                                    style: theme.textTheme.labelMedium,
+                                  ),
+                                ),
+                                const Spacer(),
+                                if (unlocked &&
+                                    post.mediaUrl != null &&
+                                    post.mediaUrl!.isNotEmpty) ...[
+                                  NoteImageBadge(imageUrl: post.mediaUrl!),
+                                  const SizedBox(width: 6),
+                                ],
+                                if (!unlocked)
+                                  Icon(
+                                    Icons.lock_outline,
+                                    size: 18,
+                                    color: theme.colorScheme.outline,
+                                  ),
+                              ],
+                            ),
+                            if (post.userId == 'demo') ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                'Sample note — not a real post',
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 10),
+                            Text(
+                              unlocked
+                                  ? post.content
+                                  : 'Locked — move within ${unlockMeters.toStringAsFixed(0)}m to read.',
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                            if (unlocked &&
+                                post.mediaUrl != null &&
+                                post.mediaUrl!.isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              GestureDetector(
+                                onTap: () =>
+                                    showImagePopup(context, post.mediaUrl!),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: AspectRatio(
+                                    aspectRatio: 16 / 9,
+                                    child: Image.network(
+                                      post.mediaUrl!,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, _, _) => Container(
+                                        color: theme
+                                            .colorScheme.surfaceContainerHighest,
+                                        alignment: Alignment.center,
+                                        child: Icon(
+                                          Icons.broken_image_outlined,
+                                          color: theme.colorScheme.outline,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                            if (unlocked &&
+                                post.locationLabel != null &&
+                                post.locationLabel!.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.place_outlined,
+                                    size: 14,
+                                    color: theme.colorScheme.outline,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      post.locationLabel!,
+                                      style:
+                                          theme.textTheme.bodySmall?.copyWith(
+                                        color: theme.colorScheme.outline,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
