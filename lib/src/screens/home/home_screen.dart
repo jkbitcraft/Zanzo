@@ -429,7 +429,7 @@ class _HomeScreenState extends State<HomeScreen> {
       floatingActionButton: FloatingActionButton(
         onPressed: _loading ? null : _refreshSnapshotAndPosts,
         tooltip: 'Refresh map and notes',
-        child: const Icon(Icons.my_location),
+        child: const Icon(Icons.refresh),
       ),
     );
   }
