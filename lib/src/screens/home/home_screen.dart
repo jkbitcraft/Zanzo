@@ -195,6 +195,19 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _showMapCredits() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          '© OpenStreetMap contributors\n'
+          '© CARTO',
+        ),
+        duration: Duration(seconds: 5),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -275,20 +288,6 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           );
                         }),
-                      ],
-                    ),
-                    const RichAttributionWidget(
-                      alignment: AttributionAlignment.bottomRight,
-                      showFlutterMapAttribution: false,
-                      attributions: [
-                        TextSourceAttribution(
-                          'OpenStreetMap contributors',
-                          prependCopyright: true,
-                        ),
-                        TextSourceAttribution(
-                          'CARTO',
-                          prependCopyright: true,
-                        ),
                       ],
                     ),
                   ],
@@ -431,6 +430,21 @@ class _HomeScreenState extends State<HomeScreen> {
                     icon: Icons.refresh,
                     onPressed: _loading ? null : _refreshSnapshotAndPosts,
                     tooltip: 'Refresh map and notes',
+                  ),
+                ),
+              ),
+            ),
+          if (center != null && !_loading && _error == null)
+            Positioned(
+              left: 0,
+              bottom: 0,
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: _CircleIconButton(
+                    icon: Icons.info_outlined,
+                    onPressed: _showMapCredits,
+                    tooltip: 'Map credits',
                   ),
                 ),
               ),
@@ -724,7 +738,7 @@ class _CircleIconButton extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final enabled = onPressed != null;
     final button = Material(
-      color: scheme.surface.withValues(alpha: enabled ? 1 : 0.6),
+      color: scheme.surface.withValues(alpha: enabled ? 0.92 : 0.5),
       shape: const CircleBorder(),
       elevation: 2,
       child: InkWell(
