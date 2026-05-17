@@ -8,6 +8,18 @@ import '../auth/sign_in_sheet.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
+  /// 6 distinct pin colors — picked from Material's 600 weight and
+  /// spaced evenly around the colour wheel so no two read as variants
+  /// of the same hue. Fits on a single row on a standard-width phone.
+  static const _pinColors = <Color>[
+    Color(0xFFE53935), // red
+    Color(0xFFFB8C00), // orange (true orange, not red-orange)
+    Color(0xFF43A047), // green
+    Color(0xFF00897B), // teal
+    Color(0xFF1E88E5), // blue
+    Color(0xFF8E24AA), // purple
+  ];
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -56,6 +68,78 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   );
                 },
+              ),
+              const Divider(height: 1),
+              ValueListenableBuilder(
+                valueListenable: AppSettingsController.instance.settings,
+                builder: (context, settings, _) {
+                  return ListTile(
+                    leading: const Icon(Icons.color_lens_outlined),
+                    title: const Text('Note pin color'),
+                    subtitle: const Text('How your pins appear on the map'),
+                    trailing: CircleAvatar(
+                      radius: 12,
+                      backgroundColor: settings.pinColor,
+                    ),
+                  );
+                },
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: ValueListenableBuilder(
+                  valueListenable: AppSettingsController.instance.settings,
+                  builder: (context, settings, _) {
+                    final selectedArgb = settings.pinColorValue;
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: _pinColors.map((c) {
+                        final selected = selectedArgb == c.toARGB32();
+                        return _PinSwatch(
+                          color: c,
+                          selected: selected,
+                          onTap: () =>
+                              AppSettingsController.instance.setPinColor(c),
+                        );
+                      }).toList(growable: false),
+                    );
+                  },
+                ),
+              ),
+              const Divider(height: 1),
+              ValueListenableBuilder(
+                valueListenable: AppSettingsController.instance.settings,
+                builder: (context, settings, _) {
+                  return ListTile(
+                    leading: Icon(settings.pinIcon),
+                    title: const Text('Pin icon'),
+                    subtitle: const Text(
+                      'The glyph used for every pin on the map',
+                    ),
+                  );
+                },
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: ValueListenableBuilder(
+                  valueListenable: AppSettingsController.instance.settings,
+                  builder: (context, settings, _) {
+                    final currentIndex = settings.pinIconIndex;
+                    final pinColor = settings.pinColor;
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: List<Widget>.generate(
+                        kPinIconChoices.length,
+                        (i) => _IconSwatch(
+                          icon: kPinIconChoices[i],
+                          color: pinColor,
+                          selected: i == currentIndex,
+                          onTap: () =>
+                              AppSettingsController.instance.setPinIcon(i),
+                        ),
+                      ),
+                    );
+                  },
+                ),
               ),
             ],
           ),
@@ -197,6 +281,97 @@ class _SettingsCard extends StatelessWidget {
         side: BorderSide(color: theme.colorScheme.outlineVariant),
       ),
       child: Column(children: children),
+    );
+  }
+}
+
+class _PinSwatch extends StatelessWidget {
+  const _PinSwatch({
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      customBorder: const CircleBorder(),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: selected
+                ? Theme.of(context).colorScheme.onSurface
+                : Colors.transparent,
+            width: 2.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: color.withValues(alpha: 0.35),
+              blurRadius: selected ? 10 : 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: selected
+            ? const Icon(Icons.check, size: 20, color: Colors.white)
+            : null,
+      ),
+    );
+  }
+}
+
+class _IconSwatch extends StatelessWidget {
+  const _IconSwatch({
+    required this.icon,
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      customBorder: const CircleBorder(),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: selected ? scheme.onSurface : Colors.transparent,
+            width: 2.5,
+          ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.35),
+                    blurRadius: 10,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: Icon(icon, size: 22, color: color),
+      ),
     );
   }
 }

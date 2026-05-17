@@ -11,6 +11,7 @@ import '../../features/posts/data/posts_repository.dart';
 import '../../features/posts/domain/post.dart';
 import '../../shared/geo/location_service.dart';
 import '../../shared/map/osm_tile_provider.dart';
+import '../../shared/settings/app_settings.dart';
 import '../../shared/widgets/image_popup.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -242,95 +243,101 @@ class _HomeScreenState extends State<HomeScreen> {
     final pos = _position;
     final center = pos == null ? null : ll.LatLng(pos.latitude, pos.longitude);
 
-    const pinColor = Color(0xFFE53935);
-    const pinIcon = Icons.favorite;
-
     return Scaffold(
       extendBodyBehindAppBar: true,
       body: Stack(
         children: [
           if (center != null && _error == null)
-            FlutterMap(
-              mapController: _mapController,
-              options: MapOptions(
-                initialCenter: center,
-                initialZoom: _kInitialZoom,
-                minZoom: 14,
-                maxZoom: 19.5,
-                interactionOptions: const InteractionOptions(
-                  flags: InteractiveFlag.pinchZoom |
-                      InteractiveFlag.drag |
-                      InteractiveFlag.doubleTapZoom,
-                ),
-              ),
-              children: [
-                TileLayer(
-                  urlTemplate:
-                      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-                  subdomains: const ['a', 'b', 'c', 'd'],
-                  tileProvider: OsmTileCache.provider,
-                  userAgentPackageName: 'com.zanzo.zanzo',
-                  maxNativeZoom: 19,
-                ),
-                CircleLayer(
-                  circles: [
-                    CircleMarker(
-                      point: center,
-                      radius: 100,
-                      useRadiusInMeter: true,
-                      color: theme.colorScheme.primary.withValues(alpha: 0.10),
-                      borderColor:
-                          theme.colorScheme.primary.withValues(alpha: 0.7),
-                      borderStrokeWidth: 1.5,
+            ValueListenableBuilder(
+              valueListenable: AppSettingsController.instance.settings,
+              builder: (context, settings, _) {
+                final pinColor = settings.pinColor;
+                final pinIcon = settings.pinIcon;
+
+                return FlutterMap(
+                  mapController: _mapController,
+                  options: MapOptions(
+                    initialCenter: center,
+                    initialZoom: _kInitialZoom,
+                    minZoom: 14,
+                    maxZoom: 19.5,
+                    interactionOptions: const InteractionOptions(
+                      flags: InteractiveFlag.pinchZoom |
+                          InteractiveFlag.drag |
+                          InteractiveFlag.doubleTapZoom,
                     ),
-                  ],
-                ),
-                MarkerLayer(
-                  markers: [
-                    Marker(
-                      point: center,
-                      width: 22,
-                      height: 22,
-                      child: _CenterDot(
-                        color: theme.colorScheme.primary,
-                        ringColor: theme.colorScheme.surface,
-                      ),
+                  ),
+                  children: [
+                    TileLayer(
+                      urlTemplate:
+                          'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+                      subdomains: const ['a', 'b', 'c', 'd'],
+                      tileProvider: OsmTileCache.provider,
+                      userAgentPackageName: 'com.zanzo.zanzo',
+                      maxNativeZoom: 19,
                     ),
-                    ..._nearbyPosts.map((p) {
-                      return Marker(
-                        point: ll.LatLng(
-                          p.coordinates.latitude,
-                          p.coordinates.longitude,
+                    CircleLayer(
+                      circles: [
+                        CircleMarker(
+                          point: center,
+                          radius: 100,
+                          useRadiusInMeter: true,
+                          color:
+                              theme.colorScheme.primary.withValues(alpha: 0.10),
+                          borderColor: theme.colorScheme.primary
+                              .withValues(alpha: 0.7),
+                          borderStrokeWidth: 1.5,
                         ),
-                        width: 40,
-                        height: 40,
-                        child: GestureDetector(
-                          onTap: () => _onPinTap(p),
-                          behavior: HitTestBehavior.opaque,
-                          child: const _PinMarker(
-                            color: pinColor,
-                            icon: pinIcon,
+                      ],
+                    ),
+                    MarkerLayer(
+                      markers: [
+                        Marker(
+                          point: center,
+                          width: 22,
+                          height: 22,
+                          child: _CenterDot(
+                            color: theme.colorScheme.primary,
+                            ringColor: theme.colorScheme.surface,
                           ),
                         ),
-                      );
-                    }),
-                  ],
-                ),
-                const RichAttributionWidget(
-                  alignment: AttributionAlignment.bottomRight,
-                  showFlutterMapAttribution: false,
-                  attributions: [
-                    TextSourceAttribution(
-                      'OpenStreetMap contributors',
-                      prependCopyright: true,
+                        ..._nearbyPosts.map((p) {
+                          return Marker(
+                            point: ll.LatLng(
+                              p.coordinates.latitude,
+                              p.coordinates.longitude,
+                            ),
+                            width: 40,
+                            height: 40,
+                            child: GestureDetector(
+                              onTap: () => _onPinTap(p),
+                              behavior: HitTestBehavior.opaque,
+                              child: _PinMarker(
+                                color: pinColor,
+                                icon: pinIcon,
+                              ),
+                            ),
+                          );
+                        }),
+                      ],
                     ),
-                    TextSourceAttribution(
-                      'CARTO',
-                      prependCopyright: true,
+                    const RichAttributionWidget(
+                      alignment: AttributionAlignment.bottomRight,
+                      showFlutterMapAttribution: false,
+                      attributions: [
+                        TextSourceAttribution(
+                          'OpenStreetMap contributors',
+                          prependCopyright: true,
+                        ),
+                        TextSourceAttribution(
+                          'CARTO',
+                          prependCopyright: true,
+                        ),
+                      ],
                     ),
                   ],
-                ),
-              ],
+                );
+              },
             )
           else
             Container(
