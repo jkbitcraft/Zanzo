@@ -25,7 +25,11 @@ class Post {
   final DateTime? editedAt;
   final bool isDeleted;
 
-  bool get isExpired => DateTime.now().isAfter(expiresAt);
+  /// Whether this post has passed [expiresAt]. Pass [now] in tests for a fixed clock.
+  bool isExpired({DateTime? now}) {
+    final n = now ?? DateTime.now();
+    return n.isAfter(expiresAt);
+  }
 
   static Post fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data();

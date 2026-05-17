@@ -38,7 +38,7 @@ class PostsRepository {
     final candidates = <Post>[];
     for (final doc in snap.docs) {
       final post = Post.fromDoc(doc);
-      if (post.isDeleted || post.isExpired) continue;
+      if (post.isDeleted || post.isExpired()) continue;
       final d = GeoUtils.distanceMeters(
         lat1: centerLat,
         lon1: centerLon,

@@ -166,7 +166,7 @@ class _MyNoteCard extends StatelessWidget {
     final theme = Theme.of(context);
     final now = DateTime.now();
     final remaining = post.expiresAt.difference(now);
-    final expired = post.isExpired;
+    final expired = post.isExpired();
     final canEdit =
         !expired && PostsRepository.isWithinEditWindow(post, now: now);
     final editWindowLeft =
