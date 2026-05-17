@@ -1,0 +1,51 @@
+rules_version = '2';
+
+// Firestore rules for Zanzo (project zanzo-93c3d).
+//
+// Deploy from the repo root:
+//   firebase deploy --only firestore
+//
+// Or paste into Firebase Console → Firestore → Rules → Publish.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Role doc is written manually in the console (e.g. users/{uid}.role = "admin").
+    match /users/{userId} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow write: if false;
+    }
+
+    match /posts/{postId} {
+      // Anonymous browsing: anyone can read non-deleted posts.
+      // Queries must include .where('isDeleted', isEqualTo: false) or they fail.
+      allow read: if resource.data.isDeleted == false;
+
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.isDeleted == false
+        && request.resource.data.content is string
+        && request.resource.data.content.size() > 0
+        && request.resource.data.content.size() <= 100;
+
+      allow update: if isSignedIn() && (
+        (resource.data.userId == request.auth.uid
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.postId == resource.data.postId)
+        || isAdmin()
+      );
+
+      allow delete: if false;
+    }
+  }
+}

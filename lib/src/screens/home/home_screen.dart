@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' as ll;
 
+import '../../features/posts/data/posts_repository.dart';
+import '../../features/posts/domain/post.dart';
 import '../../shared/geo/location_service.dart';
 import '../../shared/map/osm_tile_provider.dart';
 
@@ -16,6 +20,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final _repo = PostsRepository(FirebaseFirestore.instance);
+
   static const double _kInitialZoom = 17.5;
 
   final _mapController = MapController();
@@ -24,13 +30,16 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _loading = true;
   String? _error;
 
+  List<Post> _nearbyPosts = const [];
+  bool _showingDemos = false;
+
   @override
   void initState() {
     super.initState();
-    unawaited(_refreshLocation());
+    unawaited(_refreshSnapshotAndPosts());
   }
 
-  Future<void> _refreshLocation() async {
+  Future<void> _refreshSnapshotAndPosts() async {
     setState(() {
       _loading = true;
       _error = null;
@@ -40,10 +49,23 @@ class _HomeScreenState extends State<HomeScreen> {
       final pos = await LocationService.getCurrentOrThrow(
         purpose: 'view nearby notes',
       );
+
+      final posts = await _repo.getNearbyRandomPosts(
+        centerLat: pos.latitude,
+        centerLon: pos.longitude,
+        radiusMeters: 100,
+        maxRandom: 20,
+      );
+
+      final isEmpty = posts.isEmpty;
+      final visible = isEmpty ? _buildDemoPosts(pos) : posts;
+
       if (!mounted) return;
       final recenter = _position != null;
       setState(() {
         _position = pos;
+        _nearbyPosts = visible;
+        _showingDemos = isEmpty;
         _loading = false;
       });
       if (recenter) {
@@ -64,11 +86,132 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  static const _demoPhrases = <String>[
+    'honey tastes spicy',
+    'the pigeons here know my schedule',
+    'pretty sure that bench is judging me',
+    'the vending machine said thanks',
+    'my shadow left without me today',
+    'clouds are just sky cotton',
+    'a squirrel waved. i waved back',
+    'mondays feel illegal here',
+    'i forgot how to blink for a sec',
+    'the streetlight winked at me',
+    'someone buttered my windshield',
+    'time moves slower near ducks',
+    'i invented walking yesterday',
+    'this spot smells like nostalgia',
+  ];
+
+  static const _kAnchorDemoPhrase = 'its okay if no one loves you';
+
+  List<Post> _buildDemoPosts(Position pos) {
+    final rand = math.Random();
+    final shuffled = List<String>.of(_demoPhrases)..shuffle(rand);
+    final contents = <String>[
+      _kAnchorDemoPhrase,
+      shuffled[0],
+      shuffled[1],
+    ];
+    final now = DateTime.now();
+    const metresPerDegLat = 111111.0;
+    final metresPerDegLon =
+        111111.0 * math.cos(pos.latitude * math.pi / 180);
+
+    return List<Post>.generate(3, (i) {
+      final r = 25 + 65 * math.sqrt(rand.nextDouble());
+      final theta = rand.nextDouble() * 2 * math.pi;
+      final dLat = (r * math.sin(theta)) / metresPerDegLat;
+      final dLon = (r * math.cos(theta)) / metresPerDegLon;
+      return Post(
+        postId: 'demo-${now.millisecondsSinceEpoch}-$i',
+        userId: 'demo',
+        content: contents[i],
+        coordinates: GeoPoint(pos.latitude + dLat, pos.longitude + dLon),
+        createdAt: now,
+        expiresAt: now.add(const Duration(days: 7)),
+        isDeleted: false,
+      );
+    });
+  }
+
+  void _onPinTap(Post post) {
+    final theme = Theme.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (post.userId == 'demo')
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      'Sample note — not a real post',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                Text(
+                  post.content,
+                  style: theme.textTheme.bodyLarge,
+                ),
+                if (post.locationLabel != null &&
+                    post.locationLabel!.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.place_outlined,
+                        size: 16,
+                        color: theme.colorScheme.outline,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          post.locationLabel!,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.outline,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showDemoExplanation() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'There are no notes near you so we made some for you!',
+        ),
+        duration: Duration(seconds: 4),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final pos = _position;
     final center = pos == null ? null : ll.LatLng(pos.latitude, pos.longitude);
+
+    const pinColor = Color(0xFFE53935);
+    const pinIcon = Icons.favorite;
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -121,6 +264,24 @@ class _HomeScreenState extends State<HomeScreen> {
                         ringColor: theme.colorScheme.surface,
                       ),
                     ),
+                    ..._nearbyPosts.map((p) {
+                      return Marker(
+                        point: ll.LatLng(
+                          p.coordinates.latitude,
+                          p.coordinates.longitude,
+                        ),
+                        width: 40,
+                        height: 40,
+                        child: GestureDetector(
+                          onTap: () => _onPinTap(p),
+                          behavior: HitTestBehavior.opaque,
+                          child: const _PinMarker(
+                            color: pinColor,
+                            icon: pinIcon,
+                          ),
+                        ),
+                      );
+                    }),
                   ],
                 ),
                 const RichAttributionWidget(
@@ -185,10 +346,39 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           const SizedBox(height: 16),
                           FilledButton(
-                            onPressed: _refreshLocation,
+                            onPressed: _refreshSnapshotAndPosts,
                             child: const Text('Try again'),
                           ),
                         ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (center != null && !_loading && _error == null)
+            Positioned(
+              top: 0,
+              left: 0,
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Material(
+                    elevation: 2,
+                    borderRadius: BorderRadius.circular(20),
+                    color: theme.colorScheme.surface.withValues(alpha: 0.92),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      child: Text(
+                        _showingDemos
+                            ? 'Sample notes nearby'
+                            : '${_nearbyPosts.length} note${_nearbyPosts.length == 1 ? '' : 's'} nearby',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
@@ -203,26 +393,47 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: const EdgeInsets.all(12),
                 child: _CircleIconButton(
                   icon: Icons.help_outline,
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'The circle shows ~100m around you. '
-                          'Notes you can read will appear as pins here soon.',
-                        ),
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                  },
+                  onTap: _showingDemos && !_loading && _error == null
+                      ? _showDemoExplanation
+                      : () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Tap a pin to read its note. '
+                                'The circle is ~100m around you.',
+                              ),
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        },
                 ),
               ),
             ),
           ),
+          if (_showingDemos && !_loading && _error == null && center != null)
+            Positioned(
+              left: 12,
+              bottom: 88,
+              child: Material(
+                color: theme.colorScheme.surface.withValues(alpha: 0.92),
+                shape: const CircleBorder(),
+                elevation: 2,
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: _showDemoExplanation,
+                  child: const SizedBox(
+                    width: 36,
+                    height: 36,
+                    child: Icon(Icons.help_outline, size: 20),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: _loading ? null : _refreshLocation,
-        tooltip: 'Centre on my location',
+        onPressed: _loading ? null : _refreshSnapshotAndPosts,
+        tooltip: 'Refresh map and notes',
         child: const Icon(Icons.my_location),
       ),
     );
@@ -249,6 +460,37 @@ class _CenterDot extends StatelessWidget {
             spreadRadius: 1,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _PinMarker extends StatelessWidget {
+  const _PinMarker({required this.color, required this.icon});
+
+  final Color color;
+  final IconData icon;
+
+  static const double _outerSize = 26;
+  static const double _innerSize = 24;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SizedBox(
+        width: _outerSize,
+        height: _outerSize,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Icon(
+              icon,
+              color: Colors.black.withValues(alpha: 0.30),
+              size: _outerSize,
+            ),
+            Icon(icon, color: color, size: _innerSize),
+          ],
+        ),
       ),
     );
   }

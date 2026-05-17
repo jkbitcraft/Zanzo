@@ -26,10 +26,10 @@ class PostsRepository {
   }) async {
     final since = DateTime.now().subtract(noteLifetime);
 
-    // Avoid requiring a composite index early on:
-    // query only on createdAt (single-field index), then filter isDeleted client-side.
+    // isDeleted filter is required so the query matches Firestore security rules.
     final snap = await _firestore
         .collection('posts')
+        .where('isDeleted', isEqualTo: false)
         .where('createdAt', isGreaterThan: Timestamp.fromDate(since))
         .orderBy('createdAt', descending: true)
         .limit(fetchCap)
@@ -66,6 +66,7 @@ class PostsRepository {
     return _firestore
         .collection('posts')
         .where('userId', isEqualTo: userId)
+        .where('isDeleted', isEqualTo: false)
         .snapshots()
         .map((snap) {
       final list = <Post>[];
