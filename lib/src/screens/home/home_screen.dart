@@ -351,62 +351,72 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-          if (center != null && !_loading && _error == null)
+          if (center != null && !_loading && _error == null && !_showingDemos)
             Positioned(
               top: 0,
               left: 0,
               child: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.all(12),
-                  child: _showingDemos
-                      ? Material(
-                          elevation: 2,
-                          borderRadius: BorderRadius.circular(20),
-                          color:
-                              theme.colorScheme.surface.withValues(alpha: 0.92),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(20),
-                            onTap: _showDemoExplanation,
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'Sample notes nearby',
-                                    style: theme.textTheme.labelLarge?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Icon(
-                                    Icons.help_outline,
-                                    size: 20,
-                                    color: theme.colorScheme.onSurface,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        )
-                      : Material(
-                          elevation: 2,
-                          borderRadius: BorderRadius.circular(20),
-                          color:
-                              theme.colorScheme.surface.withValues(alpha: 0.92),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
-                            child: Text(
-                              '${_nearbyPosts.length} note${_nearbyPosts.length == 1 ? '' : 's'} nearby',
+                  child: Material(
+                    elevation: 2,
+                    borderRadius: BorderRadius.circular(20),
+                    color: theme.colorScheme.surface.withValues(alpha: 0.92),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      child: Text(
+                        '${_nearbyPosts.length} note${_nearbyPosts.length == 1 ? '' : 's'} nearby',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (center != null &&
+              !_loading &&
+              _error == null &&
+              _showingDemos)
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Material(
+                    elevation: 2,
+                    borderRadius: BorderRadius.circular(20),
+                    color: theme.colorScheme.surface.withValues(alpha: 0.92),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: _showDemoExplanation,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Sample notes nearby',
                               style: theme.textTheme.labelLarge?.copyWith(
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                          ),
+                            const SizedBox(width: 6),
+                            Icon(
+                              Icons.help_outline,
+                              size: 20,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ],
                         ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -426,25 +436,6 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          if (_showingDemos && !_loading && _error == null) {
-            _showDemoExplanation();
-          } else {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  'Tap a pin to read its note. '
-                  'The circle is ~100m around you.',
-                ),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          }
-        },
-        tooltip: 'Help',
-        child: const Icon(Icons.help_outline),
       ),
     );
   }
