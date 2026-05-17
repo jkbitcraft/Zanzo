@@ -11,6 +11,7 @@ import '../../features/posts/data/posts_repository.dart';
 import '../../features/posts/domain/post.dart';
 import '../../shared/geo/location_service.dart';
 import '../../shared/map/osm_tile_provider.dart';
+import '../../shared/widgets/image_popup.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -162,6 +163,37 @@ class _HomeScreenState extends State<HomeScreen> {
                   post.content,
                   style: theme.textTheme.bodyLarge,
                 ),
+                if (post.mediaUrl != null && post.mediaUrl!.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  GestureDetector(
+                    onTap: () => showImagePopup(sheetContext, post.mediaUrl!),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: AspectRatio(
+                        aspectRatio: 16 / 9,
+                        child: Image.network(
+                          post.mediaUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Container(
+                            color: theme.colorScheme.surfaceContainerHighest,
+                            alignment: Alignment.center,
+                            child: Icon(
+                              Icons.broken_image_outlined,
+                              color: theme.colorScheme.outline,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Tap photo to enlarge',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.outline,
+                    ),
+                  ),
+                ],
                 if (post.locationLabel != null &&
                     post.locationLabel!.isNotEmpty) ...[
                   const SizedBox(height: 12),

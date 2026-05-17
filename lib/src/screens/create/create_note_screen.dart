@@ -1,8 +1,13 @@
+import 'dart:io';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../firebase_options.dart';
 import '../../features/posts/data/posts_repository.dart';
 import '../../shared/geo/location_service.dart';
 import '../auth/sign_in_sheet.dart';
@@ -84,6 +89,7 @@ class _CreateComposerState extends State<_CreateComposer> {
   final _content = TextEditingController();
   final _label = TextEditingController();
 
+  XFile? _image;
   bool _busy = false;
   String? _error;
 
@@ -92,6 +98,82 @@ class _CreateComposerState extends State<_CreateComposer> {
     _content.dispose();
     _label.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickPhoto() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: const Text('Take a photo'),
+                onTap: () => Navigator.pop(sheetContext, ImageSource.camera),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: const Text('Choose from gallery'),
+                onTap: () => Navigator.pop(sheetContext, ImageSource.gallery),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+    if (source == null) return;
+
+    final picker = ImagePicker();
+    final file = await picker.pickImage(
+      source: source,
+      maxWidth: 1600,
+      imageQuality: 85,
+    );
+    if (!mounted) return;
+    setState(() => _image = file);
+  }
+
+  void _removePhoto() {
+    setState(() => _image = null);
+  }
+
+  Future<String> _uploadImage({
+    required String postId,
+    required XFile file,
+  }) async {
+    // Resolve the Storage instance against an explicit `gs://` bucket URL
+    // derived from the project's FirebaseOptions. This avoids a class of
+    // `[firebase_storage/object-not-found]` failures on projects that use the
+    // newer `<project>.firebasestorage.app` bucket naming where the default
+    // app instance can otherwise resolve to a non-existent
+    // `<project>.appspot.com` bucket on some Android SDK builds.
+    final bucket = DefaultFirebaseOptions.android.storageBucket;
+    if (bucket == null || bucket.isEmpty) {
+      throw StateError(
+        'Photo upload failed: no Storage bucket is configured in '
+        'firebase_options.dart. Re-run `flutterfire configure`.',
+      );
+    }
+    final storage = FirebaseStorage.instanceFor(bucket: 'gs://$bucket');
+    final ref = storage.ref('post_media/${widget.user.uid}/$postId.jpg');
+
+    // Use the upload task's snapshot ref for getDownloadURL — more reliable
+    // than re-using the original ref against some Storage SDK versions.
+    final task = await ref.putFile(
+      File(file.path),
+      SettableMetadata(
+        contentType: 'image/jpeg',
+        customMetadata: {
+          'postId': postId,
+          'ownerUid': widget.user.uid,
+        },
+      ),
+    );
+    return await task.ref.getDownloadURL();
   }
 
   Future<void> _submit() async {
@@ -114,14 +196,19 @@ class _CreateComposerState extends State<_CreateComposer> {
       final postId = const Uuid().v4();
       final expiresAt = now.add(PostsRepository.noteLifetime);
 
+      String? mediaUrl;
+      final img = _image;
+      if (img != null) {
+        mediaUrl = await _uploadImage(postId: postId, file: img);
+      }
+
       await FirebaseFirestore.instance.collection('posts').doc(postId).set({
         'postId': postId,
         'userId': widget.user.uid,
         'content': text,
-        'locationLabel':
-            _label.text.trim().isEmpty ? null : _label.text.trim(),
+        'locationLabel': _label.text.trim().isEmpty ? null : _label.text.trim(),
         'coordinates': GeoPoint(pos.latitude, pos.longitude),
-        'mediaUrl': null,
+        'mediaUrl': mediaUrl,
         'createdAt': Timestamp.fromDate(now),
         'expiresAt': Timestamp.fromDate(expiresAt),
         'editedAt': null,
@@ -131,6 +218,7 @@ class _CreateComposerState extends State<_CreateComposer> {
       if (!mounted) return;
       _content.clear();
       _label.clear();
+      setState(() => _image = null);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Note dropped.')),
       );
@@ -140,12 +228,6 @@ class _CreateComposerState extends State<_CreateComposer> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-  }
-
-  void _showSnack(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
   }
 
   @override
@@ -225,11 +307,38 @@ class _CreateComposerState extends State<_CreateComposer> {
             ),
           ),
           const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: _busy ? null : () => _showSnack('Photos coming soon.'),
-            icon: const Icon(Icons.add_a_photo_outlined),
-            label: const Text('Add photo'),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _busy ? null : _pickPhoto,
+                  icon: const Icon(Icons.add_a_photo_outlined),
+                  label: Text(_image == null ? 'Add photo' : 'Change photo'),
+                ),
+              ),
+              if (_image != null) ...[
+                const SizedBox(width: 8),
+                IconButton.outlined(
+                  onPressed: _busy ? null : _removePhoto,
+                  tooltip: 'Remove photo',
+                  icon: const Icon(Icons.delete_outline),
+                ),
+              ],
+            ],
           ),
+          if (_image != null) ...[
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Image.file(
+                  File(_image!.path),
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+          ],
           if (_error != null) ...[
             const SizedBox(height: 12),
             Container(
@@ -272,3 +381,4 @@ class _CreateComposerState extends State<_CreateComposer> {
     );
   }
 }
+
