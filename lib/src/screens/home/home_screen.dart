@@ -358,68 +358,69 @@ class _HomeScreenState extends State<HomeScreen> {
               child: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.all(12),
-                  child: Material(
-                    elevation: 2,
-                    borderRadius: BorderRadius.circular(20),
-                    color: theme.colorScheme.surface.withValues(alpha: 0.92),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
-                      child: Text(
-                        _showingDemos
-                            ? 'Sample notes nearby'
-                            : '${_nearbyPosts.length} note${_nearbyPosts.length == 1 ? '' : 's'} nearby',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          Positioned(
-            top: 0,
-            right: 0,
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: _CircleIconButton(
-                  icon: Icons.help_outline,
-                  onTap: _showingDemos && !_loading && _error == null
-                      ? _showDemoExplanation
-                      : () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Tap a pin to read its note. '
-                                'The circle is ~100m around you.',
+                  child: _showingDemos
+                      ? Material(
+                          elevation: 2,
+                          borderRadius: BorderRadius.circular(20),
+                          color:
+                              theme.colorScheme.surface.withValues(alpha: 0.92),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: _showDemoExplanation,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Sample notes nearby',
+                                    style: theme.textTheme.labelLarge?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Icon(
+                                    Icons.help_outline,
+                                    size: 20,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
+                                ],
                               ),
-                              behavior: SnackBarBehavior.floating,
                             ),
-                          );
-                        },
+                          ),
+                        )
+                      : Material(
+                          elevation: 2,
+                          borderRadius: BorderRadius.circular(20),
+                          color:
+                              theme.colorScheme.surface.withValues(alpha: 0.92),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            child: Text(
+                              '${_nearbyPosts.length} note${_nearbyPosts.length == 1 ? '' : 's'} nearby',
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
                 ),
               ),
             ),
-          ),
-          if (_showingDemos && !_loading && _error == null && center != null)
+          if (center != null && _error == null)
             Positioned(
-              left: 12,
-              bottom: 88,
-              child: Material(
-                color: theme.colorScheme.surface.withValues(alpha: 0.92),
-                shape: const CircleBorder(),
-                elevation: 2,
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: _showDemoExplanation,
-                  child: const SizedBox(
-                    width: 36,
-                    height: 36,
-                    child: Icon(Icons.help_outline, size: 20),
+              top: 0,
+              right: 0,
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: _CircleIconButton(
+                    icon: Icons.refresh,
+                    onPressed: _loading ? null : _refreshSnapshotAndPosts,
+                    tooltip: 'Refresh map and notes',
                   ),
                 ),
               ),
@@ -427,9 +428,23 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: _loading ? null : _refreshSnapshotAndPosts,
-        tooltip: 'Refresh map and notes',
-        child: const Icon(Icons.refresh),
+        onPressed: () {
+          if (_showingDemos && !_loading && _error == null) {
+            _showDemoExplanation();
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Tap a pin to read its note. '
+                  'The circle is ~100m around you.',
+                ),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
+        },
+        tooltip: 'Help',
+        child: const Icon(Icons.help_outline),
       ),
     );
   }
@@ -703,26 +718,37 @@ class _PinMarker extends StatelessWidget {
 }
 
 class _CircleIconButton extends StatelessWidget {
-  const _CircleIconButton({required this.icon, required this.onTap});
+  const _CircleIconButton({
+    required this.icon,
+    this.onPressed,
+    this.tooltip,
+  });
 
   final IconData icon;
-  final VoidCallback onTap;
+  final VoidCallback? onPressed;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.surface,
+    final enabled = onPressed != null;
+    final button = Material(
+      color: scheme.surface.withValues(alpha: enabled ? 1 : 0.6),
       shape: const CircleBorder(),
       elevation: 2,
       child: InkWell(
         customBorder: const CircleBorder(),
-        onTap: onTap,
+        onTap: onPressed,
         child: Padding(
           padding: const EdgeInsets.all(10),
-          child: Icon(icon, color: scheme.onSurface),
+          child: Icon(
+            icon,
+            color: scheme.onSurface.withValues(alpha: enabled ? 1 : 0.4),
+          ),
         ),
       ),
     );
+    if (tooltip == null) return button;
+    return Tooltip(message: tooltip!, child: button);
   }
 }
