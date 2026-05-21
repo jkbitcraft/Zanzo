@@ -1,15 +1,16 @@
-import 'dart:io';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../firebase_options.dart';
 import '../../features/posts/data/posts_repository.dart';
+import '../../shared/firebase/xfile_upload.dart';
 import '../../shared/geo/location_service.dart';
+import '../../shared/widgets/xfile_preview.dart';
 import '../auth/sign_in_sheet.dart';
 
 /// Hard cap for note text length, surfaced in the UI as a `0/100` counter.
@@ -109,14 +110,15 @@ class _CreateComposerState extends State<_CreateComposer> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ListTile(
-                leading: const Icon(Icons.photo_camera_outlined),
-                title: const Text('Take a photo'),
-                onTap: () => Navigator.pop(sheetContext, ImageSource.camera),
-              ),
+              if (!kIsWeb)
+                ListTile(
+                  leading: const Icon(Icons.photo_camera_outlined),
+                  title: const Text('Take a photo'),
+                  onTap: () => Navigator.pop(sheetContext, ImageSource.camera),
+                ),
               ListTile(
                 leading: const Icon(Icons.photo_library_outlined),
-                title: const Text('Choose from gallery'),
+                title: Text(kIsWeb ? 'Choose a photo' : 'Choose from gallery'),
                 onTap: () => Navigator.pop(sheetContext, ImageSource.gallery),
               ),
               const SizedBox(height: 8),
@@ -151,7 +153,7 @@ class _CreateComposerState extends State<_CreateComposer> {
     // newer `<project>.firebasestorage.app` bucket naming where the default
     // app instance can otherwise resolve to a non-existent
     // `<project>.appspot.com` bucket on some Android SDK builds.
-    final bucket = DefaultFirebaseOptions.android.storageBucket;
+    final bucket = DefaultFirebaseOptions.currentPlatform.storageBucket;
     if (bucket == null || bucket.isEmpty) {
       throw StateError(
         'Photo upload failed: no Storage bucket is configured in '
@@ -161,19 +163,18 @@ class _CreateComposerState extends State<_CreateComposer> {
     final storage = FirebaseStorage.instanceFor(bucket: 'gs://$bucket');
     final ref = storage.ref('post_media/${widget.user.uid}/$postId.jpg');
 
+    final metadata = SettableMetadata(
+      contentType: 'image/jpeg',
+      customMetadata: {
+        'postId': postId,
+        'ownerUid': widget.user.uid,
+      },
+    );
+
     // Use the upload task's snapshot ref for getDownloadURL — more reliable
     // than re-using the original ref against some Storage SDK versions.
-    final task = await ref.putFile(
-      File(file.path),
-      SettableMetadata(
-        contentType: 'image/jpeg',
-        customMetadata: {
-          'postId': postId,
-          'ownerUid': widget.user.uid,
-        },
-      ),
-    );
-    return await task.ref.getDownloadURL();
+    final snapshot = await uploadXFileToRef(ref, file, metadata);
+    return await snapshot.ref.getDownloadURL();
   }
 
   Future<void> _submit() async {
@@ -332,10 +333,7 @@ class _CreateComposerState extends State<_CreateComposer> {
               borderRadius: BorderRadius.circular(14),
               child: AspectRatio(
                 aspectRatio: 16 / 9,
-                child: Image.file(
-                  File(_image!.path),
-                  fit: BoxFit.cover,
-                ),
+                child: XFilePreview(file: _image!, fit: BoxFit.cover),
               ),
             ),
           ],
