@@ -110,7 +110,8 @@ class _NavShellState extends State<NavShell> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     return ConnectivitySyncScope(
       child: LayoutBuilder(
@@ -122,10 +123,15 @@ class _NavShellState extends State<NavShell> {
             return shell;
           }
 
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _maxShellWidth),
-              child: shell,
+          // Letterbox gutters on very wide Chrome/desktop use the active
+          // app theme (light/dark/system), not the browser default canvas.
+          return ColoredBox(
+            color: theme.scaffoldBackgroundColor,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: _maxShellWidth),
+                child: shell,
+              ),
             ),
           );
         },
