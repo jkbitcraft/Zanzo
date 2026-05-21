@@ -1,6 +1,3 @@
-# MobileApplicationAssignment (48529133)
-Submission Box for S1, 2026- Major Assignment
-
 # Zanzo
 
 **Tagline:** A fleeting remnant of something once beautiful. 
@@ -90,7 +87,12 @@ flutter run -d emulator-5554
 flutter test
 ```
 
-Planned coverage: unit tests for non-widget logic (`GeoUtils`, `Post`, `PostsRepository`) and widget tests for key screens (sign-in sheet, create flow, my notes).
+All tests should pass before submission. Coverage includes:
+
+- **Unit tests:** `GeoUtils`, `Post`, `PostsRepository` (edit window + nearby filter), `AuthService`
+- **Widget tests:** `SignInSheet` (mode toggle, validation, password visibility), `CreateNoteScreen` (auth gate), `MyNotesScreen` (auth gate + empty list)
+
+Developed on branches `feat/unit-tests` and `feat/widget-tests`.
 
 ### Project structure
 
@@ -150,14 +152,19 @@ If a platform behaves differently, it will be documented here so markers can rep
 - No password reset / email verification flow (not required for core marking).
 - Nearby search uses a simple “fetch then filter by distance” approach rather than geo-indexing (keeps the data model simple).
 - Offline-first behaviour is not a focus; the app expects connectivity for syncing notes.
-- Test coverage is a work in progress (see “Run tests”).
 
 ### Git history
 
-Development was done incrementally with regular commits and descriptive messages (42 commits as of May 2026).
+Development was done incrementally with regular commits and descriptive messages. Feature branches include `feat/chrome-web-support`, `feat/unit-tests`, and `feat/widget-tests`.
+
+### Submission
+
+- **GitHub username:** beluga
+- **GitHub Classroom repo:** https://github.com/MQ-COMP3130/mobile-application-development-project-50-beluga-mq
+- **APK:** To be uploaded to the course app store — http://3.104.146.108/ (release build pending)
 
 ### Authors
 
-- Jun Hoe Kok - 48529133 
+- Jun Hoe Kok — 48529133
 
 ---
