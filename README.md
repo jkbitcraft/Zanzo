@@ -227,14 +227,24 @@ Development was done incrementally with regular commits and descriptive messages
 
 - **GitHub username:** beluga
 - **GitHub Classroom repo:** https://github.com/MQ-COMP3130/mobile-application-development-project-50-beluga-mq
-- **APK (course app store):** http://3.104.146.108/app/6a0edec6112a5a5a3901e28a
-- **Release build (local):** version `1.0.0+1`, built 21 May 2026 (~53 MB). Rebuild with:
+- **APK (course app store):** http://3.104.146.108/app/6a0edec6112a5a5a3901e28a — upload **`app-release-v2.apk`** (or replace the listing) after building locally.
+- **Release build V2 (local):** version `2.0.0+2`. Includes offline post queue, optimistic edit/delete, responsive nav (Chrome wide layout), Google Fonts, expanded tests, and related polish. Rebuild with:
 
 ```bash
 flutter build apk --release
 ```
 
-Output: `build/app/outputs/flutter-apk/app-release.apk`
+Outputs:
+
+- `build/app/outputs/flutter-apk/app-release.apk` (default name)
+- Copy for submission: `releases/app-release-v2.apk` (see build script below)
+
+```bash
+flutter build apk --release
+# PowerShell:
+New-Item -ItemType Directory -Force releases | Out-Null
+Copy-Item build/app/outputs/flutter-apk/app-release.apk releases/app-release-v2.apk
+```
 
 ### Authors
 

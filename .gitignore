@@ -33,6 +33,9 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Local release APK copies (upload to course app store manually)
+/releases/*.apk
+
 # Symbolication related
 app.*.symbols
 
