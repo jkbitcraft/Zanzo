@@ -96,6 +96,12 @@ class _MyNotesList extends StatefulWidget {
 class _MyNotesListState extends State<_MyNotesList> {
   late final PostsRepository _repo = PostsRepository(widget.firestore);
 
+  /// Post IDs hidden optimistically until Firestore confirms delete (or rollback).
+  final Set<String> _optimisticallyDeleted = {};
+
+  /// Local overrides shown immediately after edit until the stream catches up.
+  final Map<String, Post> _optimisticEdits = {};
+
   /// Drives the per-second countdown rebuild without reissuing Firestore reads.
   late final Timer _ticker;
 
@@ -111,6 +117,127 @@ class _MyNotesListState extends State<_MyNotesList> {
   void dispose() {
     _ticker.cancel();
     super.dispose();
+  }
+
+  void _syncOptimisticStateWithStream(List<Post> streamPosts) {
+    final ids = streamPosts.map((p) => p.postId).toSet();
+    var dirty = false;
+
+    final goneDeletes =
+        _optimisticallyDeleted.where((id) => !ids.contains(id)).toList();
+    if (goneDeletes.isNotEmpty) {
+      _optimisticallyDeleted.removeAll(goneDeletes);
+      dirty = true;
+    }
+
+    final syncedEdits = <String>[];
+    for (final entry in _optimisticEdits.entries) {
+      if (!ids.contains(entry.key)) {
+        syncedEdits.add(entry.key);
+        continue;
+      }
+      final remote = streamPosts.firstWhere((p) => p.postId == entry.key);
+      if (remote.content == entry.value.content &&
+          (remote.locationLabel ?? '') == (entry.value.locationLabel ?? '')) {
+        syncedEdits.add(entry.key);
+      }
+    }
+    if (syncedEdits.isNotEmpty) {
+      for (final id in syncedEdits) {
+        _optimisticEdits.remove(id);
+      }
+      dirty = true;
+    }
+
+    if (dirty) setState(() {});
+  }
+
+  List<Post> _visiblePosts(List<Post> streamPosts) {
+    return streamPosts
+        .where((p) => !_optimisticallyDeleted.contains(p.postId))
+        .map((p) => _optimisticEdits[p.postId] ?? p)
+        .toList();
+  }
+
+  Future<void> _handleEdit(Post post) async {
+    final result = await showModalBottomSheet<_EditResult>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _EditNoteSheet(post: post),
+    );
+    if (result == null) return;
+
+    final optimistic = Post(
+      postId: post.postId,
+      userId: post.userId,
+      content: result.content,
+      locationLabel: result.locationLabel,
+      coordinates: post.coordinates,
+      createdAt: post.createdAt,
+      expiresAt: post.expiresAt,
+      isDeleted: post.isDeleted,
+      mediaUrl: post.mediaUrl,
+      editedAt: DateTime.now(),
+    );
+    setState(() => _optimisticEdits[post.postId] = optimistic);
+
+    try {
+      await _repo.updatePost(
+        postId: post.postId,
+        content: result.content,
+        locationLabel: result.locationLabel,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Note updated.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _optimisticEdits.remove(post.postId));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Update failed: ${userFacingErrorMessage(e)}')),
+      );
+    }
+  }
+
+  Future<void> _handleDelete(Post post) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Delete this note?'),
+        content: const Text(
+          'It will be hidden from the map immediately. This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+
+    setState(() => _optimisticallyDeleted.add(post.postId));
+
+    try {
+      await _repo.softDeletePost(post.postId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Note deleted.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _optimisticallyDeleted.remove(post.postId));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Delete failed: ${userFacingErrorMessage(e)}')),
+      );
+    }
   }
 
   @override
@@ -134,7 +261,12 @@ class _MyNotesListState extends State<_MyNotesList> {
           return const Center(child: CircularProgressIndicator());
         }
 
-        final posts = snap.data!;
+        final streamPosts = snap.data!;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          _syncOptimisticStateWithStream(streamPosts);
+        });
+        final posts = _visiblePosts(streamPosts);
 
         return FutureBuilder<List<PendingPost>>(
           future: OfflinePostQueue.listForUser(widget.user.uid),
@@ -161,7 +293,12 @@ class _MyNotesListState extends State<_MyNotesList> {
                 if (i < pending.length) {
                   return _PendingNoteCard(pending: pending[i]);
                 }
-                return _MyNoteCard(post: posts[i - pending.length], repo: _repo);
+                final post = posts[i - pending.length];
+                return _MyNoteCard(
+                  post: post,
+                  onEdit: () => _handleEdit(post),
+                  onDelete: () => _handleDelete(post),
+                );
               },
             );
           },
@@ -237,10 +374,15 @@ class _PendingNoteCard extends StatelessWidget {
 }
 
 class _MyNoteCard extends StatelessWidget {
-  const _MyNoteCard({required this.post, required this.repo});
+  const _MyNoteCard({
+    required this.post,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
   final Post post;
-  final PostsRepository repo;
+  final Future<void> Function() onEdit;
+  final Future<void> Function() onDelete;
 
   String _formatRemaining(Duration d) {
     if (d.isNegative || d == Duration.zero) return 'Expired';
@@ -371,13 +513,13 @@ class _MyNoteCard extends StatelessWidget {
                   ),
                 const Spacer(),
                 TextButton.icon(
-                  onPressed: canEdit ? () => _onEdit(context) : null,
+                  onPressed: canEdit ? onEdit : null,
                   icon: const Icon(Icons.edit_outlined, size: 18),
                   label: const Text('Edit'),
                 ),
                 const SizedBox(width: 4),
                 TextButton.icon(
-                  onPressed: () => _onDelete(context),
+                  onPressed: onDelete,
                   icon: const Icon(Icons.delete_outline, size: 18),
                   label: const Text('Delete'),
                   style: TextButton.styleFrom(
@@ -390,71 +532,6 @@ class _MyNoteCard extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  Future<void> _onEdit(BuildContext context) async {
-    final result = await showModalBottomSheet<_EditResult>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => _EditNoteSheet(post: post),
-    );
-    if (result == null) return;
-    if (!context.mounted) return;
-
-    try {
-      await repo.updatePost(
-        postId: post.postId,
-        content: result.content,
-        locationLabel: result.locationLabel,
-      );
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Note updated.')),
-      );
-    } catch (e) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Update failed: ${userFacingErrorMessage(e)}')),
-      );
-    }
-  }
-
-  Future<void> _onDelete(BuildContext context) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Delete this note?'),
-        content: const Text(
-          'It will be hidden from the map immediately. This cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    if (!context.mounted) return;
-
-    try {
-      await repo.softDeletePost(post.postId);
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Note deleted.')),
-      );
-    } catch (e) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Delete failed: ${userFacingErrorMessage(e)}')),
-      );
-    }
   }
 }
 
