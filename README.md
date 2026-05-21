@@ -23,7 +23,8 @@ Zanzo is not about dwelling on the past. It is about noticing what is beautiful 
 - **My notes (Read)** — Signed-in list of your posts via a live Firestore stream, with per-note **expiry countdowns**. Queued offline notes appear as **Waiting to upload** (no edit/delete until synced).
 - **Edit & delete (Update / Delete)** — You can edit the text and location label of a note for the first 30 minutes after posting, and soft-delete any of your notes at any time. Changes are confirmed with clear snackbars.
 - **Location services** — Zanzo requests location only when it is needed (to view nearby notes or drop a note), and gives clear error messages if services are disabled or permission is denied.
-- **Personalisation & theming** — A settings screen lets you switch between light, dark, and system theme, choose whether the map follows the app theme, and customise the colour and icon style of your note pins.
+- **Personalisation & theming** — A settings screen lets you switch between light, dark, and system theme, choose whether the map follows the app theme, and customise the colour and icon style of your note pins. UI typography uses **DM Sans** (body) and **Fraunces** (display titles such as the splash **Zanzo** wordmark) via Google Fonts.
+- **Screenshots** — Representative UI captures (map light/dark, splash, Settings): place PNGs in [`docs/screenshots/`](docs/screenshots/) when submitting; markers can also use the course APK link below.
 
 - **Account recovery & verification** — Forgot-password email from the sign-in sheet; verification email on sign-up with resend from Settings when not yet verified.
 - **Offline posting (signed in)** — Without internet, signed-in users can still compose a note at their GPS position; it is saved on the device and uploads automatically when connectivity returns. The map does not load other people’s notes while offline.

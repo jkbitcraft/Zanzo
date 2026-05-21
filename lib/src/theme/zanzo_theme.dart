@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class ZanzoTheme {
   /// Brand seed — a soft violet inspired by handwritten love notes.
@@ -6,6 +7,22 @@ class ZanzoTheme {
 
   static ThemeData light() => _buildTheme(Brightness.light);
   static ThemeData dark() => _buildTheme(Brightness.dark);
+
+  /// DM Sans for UI copy; Fraunces for display/headline (splash title, etc.).
+  static TextTheme _textTheme(TextTheme base) {
+    final sans = GoogleFonts.dmSansTextTheme(base);
+    TextStyle? fraunces(TextStyle? style) =>
+        style == null ? null : GoogleFonts.fraunces(textStyle: style);
+
+    return sans.copyWith(
+      displayLarge: fraunces(sans.displayLarge),
+      displayMedium: fraunces(sans.displayMedium),
+      displaySmall: fraunces(sans.displaySmall),
+      headlineLarge: fraunces(sans.headlineLarge),
+      headlineMedium: fraunces(sans.headlineMedium),
+      headlineSmall: fraunces(sans.headlineSmall),
+    );
+  }
 
   static ThemeData _buildTheme(Brightness brightness) {
     final scheme = ColorScheme.fromSeed(
@@ -18,8 +35,11 @@ class ZanzoTheme {
       brightness: brightness,
       colorScheme: scheme,
     );
+    final textTheme = _textTheme(base.textTheme);
 
     return base.copyWith(
+      textTheme: textTheme,
+      primaryTextTheme: textTheme,
       scaffoldBackgroundColor: scheme.surface,
       appBarTheme: AppBarTheme(
         backgroundColor: scheme.surface,
@@ -28,7 +48,7 @@ class ZanzoTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: base.textTheme.titleLarge?.copyWith(
+        titleTextStyle: textTheme.titleLarge?.copyWith(
           fontWeight: FontWeight.w700,
           letterSpacing: -0.2,
         ),
@@ -41,7 +61,7 @@ class ZanzoTheme {
         height: 68,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
-          return base.textTheme.labelMedium?.copyWith(
+          return textTheme.labelMedium?.copyWith(
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
           );
