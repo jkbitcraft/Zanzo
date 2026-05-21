@@ -14,6 +14,7 @@ void main() {
   const centerLat = -33.8688;
   const centerLon = 151.2093;
 
+  group('HomeScreen', () {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues({});
@@ -139,5 +140,6 @@ void main() {
 
     expect(find.text('1 note nearby'), findsOneWidget);
     expect(find.text('Sample notes nearby'), findsNothing);
+  });
   });
 }

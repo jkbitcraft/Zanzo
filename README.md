@@ -104,7 +104,7 @@ flutter test
 All tests should pass before submission. Coverage includes:
 
 - **Unit tests:** `GeoUtils`, `Post`, `PendingPost`, `PostsRepository` (edit window, nearby filter, `watchNearbyPosts`), `PostSyncService`, `AuthService`, `userFacingErrorMessage`
-- **Widget tests:** `SignInSheet` (mode toggle, validation, password visibility, forgot password), `CreateNoteScreen` (auth gate), `MyNotesScreen` (auth gate + empty list), `HomeScreen` (location error + retry, demo notes, nearby count)
+- **Widget tests:** `SignInSheet` (mode toggle, validation, password visibility, forgot password), `CreateNoteScreen` (auth gate, validation, character counter), `MyNotesScreen` (auth gate, list, delete confirm/cancel/optimistic remove), `HomeScreen` (location/offline blockers, demo notes tap, nearby count), `NavShell` (tab navigation), `SettingsScreen` (theme dropdown), `SplashScreen` (brand → app route)
 
 ### Git branches used
 
