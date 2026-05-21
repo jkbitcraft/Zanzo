@@ -169,7 +169,7 @@ If a platform behaves differently, it will be documented here so markers can rep
 2. Grant location → view nearby notes (or demo notes if none exist).  
 3. Tap a pin → read note content (and photo, if attached).  
 4. **Create** tab → sign in with test account → drop a short note (optional photo).  
-5. **My notes** → confirm new note → **Edit** (if within 30 min) or **Delete**.  
+5. **My notes** → confirm new note → **Edit(Update)** (if within 30 min) or **Delete**.  
 6. **Settings** → theme / pin customisation → **Sign out**.
 
 ### Known limitations / future work
