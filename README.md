@@ -16,10 +16,11 @@ Zanzo is not about dwelling on the past. It is about noticing what is beautiful 
 
 - **Map home screen** — Zanzo opens to a map centred on your current location, showing nearby note pins within roughly 100 metres. The map listens to Firestore in real time (`snapshots()`); use **Refresh** to update your GPS fix. If there are no real notes nearby, a small set of demo notes appears so the map never feels empty.
 - **Anonymous browsing** — Anyone can open the app and quietly browse nearby notes without creating an account. You only see content that is physically close to you, keeping the experience grounded in real places.
-- **Drop a note (Create)** — After signing in with email and password, you can drop a short note (up to 100 characters) pinned to your current GPS location, with an optional place description like “under the big tree”.
-- **Photos on notes** — When posting, you can attach an optional photo either by taking a picture with your camera or choosing one from your gallery. Photos are uploaded to Firebase Storage and shown alongside the note.
+- **Drop a note (Create)** — Sign in, then compose a note (up to **100 characters**, enforced in the UI and in Firestore rules) pinned to your current GPS position, with an optional place label. Empty notes are blocked; the form shows **Dropping…** while GPS, photo upload, and Firestore run. If you are offline, the note is queued on device and uploads when connectivity returns (signed-in only).
+- **Photos on notes** — Optional camera or gallery image on create; uploaded to Firebase Storage and shown on the map and in note detail.
 
-- **My notes (Read)** — A dedicated “My Notes” screen lists everything you have posted, with live countdowns showing how long each note has until it expires. This list updates automatically as Firestore changes.
+- **Read nearby notes (Map)** — Anonymous browsing on the map within ~100 m. Pins update in **real time** via Firestore `snapshots()` (debounced). Tap a pin to read text and an optional photo. Use **Refresh** to re-centre on your current GPS.
+- **My notes (Read)** — Signed-in list of your posts via a live Firestore stream, with per-note **expiry countdowns**. Queued offline notes appear as **Waiting to upload** (no edit/delete until synced).
 - **Edit & delete (Update / Delete)** — You can edit the text and location label of a note for the first 30 minutes after posting, and soft-delete any of your notes at any time. Changes are confirmed with clear snackbars.
 - **Location services** — Zanzo requests location only when it is needed (to view nearby notes or drop a note), and gives clear error messages if services are disabled or permission is denied.
 - **Personalisation & theming** — A settings screen lets you switch between light, dark, and system theme, choose whether the map follows the app theme, and customise the colour and icon style of your note pins.
@@ -101,7 +102,7 @@ flutter test
 
 All tests should pass before submission. Coverage includes:
 
-- **Unit tests:** `GeoUtils`, `Post`, `PendingPost`, `PostsRepository` (edit window + nearby filter), `AuthService`, `userFacingErrorMessage`
+- **Unit tests:** `GeoUtils`, `Post`, `PendingPost`, `PostsRepository` (edit window, nearby filter, `watchNearbyPosts`), `PostSyncService`, `AuthService`, `userFacingErrorMessage`
 - **Widget tests:** `SignInSheet` (mode toggle, validation, password visibility, forgot password), `CreateNoteScreen` (auth gate), `MyNotesScreen` (auth gate + empty list), `HomeScreen` (location error + retry, demo notes, nearby count)
 
 ### Git branches used
@@ -158,6 +159,18 @@ firebase deploy --only firestore
 firebase deploy --only storage
 ```
 
+### Create and read (for markers)
+
+| Area | Behaviour |
+|------|-----------|
+| **Create validation** | Non-empty note text; max **100** characters (`maxLength` + `firestore.rules`); optional location label capped in rules; sign-in required. |
+| **Create feedback** | Loading state on submit (**Dropping…**); success snackbar online; offline snackbar when queued; friendly errors via `userFacingErrorMessage`. |
+| **Read — map** | `PostsRepository.watchNearbyPosts()` — live pin updates when posts change (last 7 days, non-deleted, within radius after client filter). |
+| **Read — My Notes** | `PostsRepository.watchUserPosts()` — list refreshes without manual reload; 1-second countdown UI for expiry. |
+| **Demo data** | If no real notes are nearby, sample pins appear so read/create flows are still demonstrable. |
+
+**Quick check — real-time create/read (~30 s):** Sign in → **Create** → drop a short note → open **My Notes** (note appears in the list) → **Map** (pin appears within a moment; tap to read). No manual refresh required for the list; map also has **Refresh** for a new GPS fix.
+
 ### Offline, sync, and efficiency
 
 | Topic | Behaviour |
@@ -191,11 +204,12 @@ If a platform behaves differently, it will be documented here so markers can rep
 1. Launch app → splash → **Map** tab.  
 2. Grant location → view nearby notes (or demo notes if none exist).  
 3. Tap a pin → read note content (and photo, if attached).  
-4. **Create** tab → sign in with test account → drop a short note (optional photo).  
-5. **My notes** → confirm new note → **Edit** (if within 30 min) or **Delete**.  
-6. **Settings** → theme / pin customisation → **Sign out**.
+4. **Create** tab → sign in with test account → drop a short note (watch **Dropping…**, then success snackbar; optional photo).  
+5. **My notes** → note should appear in the live list → **Edit** (if within 30 min) or **Delete** (not available on “Waiting to upload” rows).  
+6. **Map** → confirm pin appears (live stream) → tap to read.  
+7. **Settings** → theme / pin customisation → **Sign out**.
 
-Optional: offline queue demo — see [Offline, sync, and efficiency](#offline-sync-and-efficiency).
+Optional: [offline queue](#offline-sync-and-efficiency) · [create/read detail](#create-and-read-for-markers)
 
 ### Known limitations / future work
 
