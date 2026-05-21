@@ -37,12 +37,17 @@ In practice, Zanzo centres on a map of your surroundings. You can open the app a
 | People who want ephemerality | Share without building a permanent “post history” | Notes expire after seven days and can be deleted by the author |
 | Markers / demo audience | Quick, reliable way to test the full feature set | Test account below; demo notes appear if there are no real posts nearby |
 
-### Persona
+### Personas
 
-**Name:** Alex (21)  
+**Alex (21) — shy contributor**  
 **Goal:** Leave a kind note or share a small moment without making it “a post” on their own profile.  
 **Frustration with alternatives:** Social media feels performative; messaging a stranger directly can feel awkward; posting publicly invites judgment.  
 **Why Zanzo:** It’s anonymous for readers, tied to real places, and expires—so sharing feels lightweight, local, and temporary.
+
+**Sam (24) — quiet browser**  
+**Goal:** Feel a little less alone on familiar walks—see what others noticed nearby without signing up or joining another feed.  
+**Frustration with alternatives:** Campus groups and social apps feel loud and public; they do not want another account or notification stream just to peek at local moments.  
+**Why Zanzo:** Open the map, grant location once, and browse pins within walking distance. No profile required; demo notes appear if the area is quiet, so the map still feels alive.
 
 ### Why choose Zanzo over alternatives?
 
