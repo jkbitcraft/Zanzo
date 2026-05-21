@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../features/auth/data/auth_service.dart';
+import '../../shared/errors/user_facing_error.dart';
 
 class SignInSheet extends StatefulWidget {
   const SignInSheet({super.key, AuthService? authService})
@@ -43,7 +44,7 @@ class _SignInSheetState extends State<SignInSheet> {
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = userFacingErrorMessage(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

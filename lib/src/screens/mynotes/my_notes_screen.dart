@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../features/posts/data/posts_repository.dart';
 import '../../features/posts/domain/post.dart';
+import '../../shared/errors/user_facing_error.dart';
 import '../../shared/widgets/image_popup.dart';
 import '../auth/sign_in_sheet.dart';
 import '../create/create_note_screen.dart' show kNoteMaxLength;
@@ -120,7 +121,7 @@ class _MyNotesListState extends State<_MyNotesList> {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
-                snap.error.toString(),
+                userFacingErrorMessage(snap.error!),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
@@ -336,7 +337,7 @@ class _MyNoteCard extends StatelessWidget {
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Update failed: $e')),
+        SnackBar(content: Text('Update failed: ${userFacingErrorMessage(e)}')),
       );
     }
   }
@@ -373,7 +374,7 @@ class _MyNoteCard extends StatelessWidget {
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Delete failed: $e')),
+        SnackBar(content: Text('Delete failed: ${userFacingErrorMessage(e)}')),
       );
     }
   }

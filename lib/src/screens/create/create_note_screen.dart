@@ -10,6 +10,7 @@ import '../../../firebase_options.dart';
 import '../../features/posts/data/posts_repository.dart';
 import '../../shared/firebase/xfile_upload.dart';
 import '../../shared/geo/location_service.dart';
+import '../../shared/errors/user_facing_error.dart';
 import '../../shared/widgets/xfile_preview.dart';
 import '../auth/sign_in_sheet.dart';
 
@@ -229,7 +230,7 @@ class _CreateComposerState extends State<_CreateComposer> {
       );
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = e.toString());
+      setState(() => _error = userFacingErrorMessage(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

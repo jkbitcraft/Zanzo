@@ -13,6 +13,7 @@ import '../../shared/geo/geo_utils.dart';
 import '../../shared/geo/location_service.dart';
 import '../../shared/map/osm_tile_provider.dart';
 import '../../shared/settings/app_settings.dart';
+import '../../shared/errors/user_facing_error.dart';
 import '../../shared/widgets/image_popup.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -89,7 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        _error = userFacingErrorMessage(e);
         _loading = false;
       });
     }

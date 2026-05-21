@@ -89,7 +89,7 @@ flutter test
 
 All tests should pass before submission. Coverage includes:
 
-- **Unit tests:** `GeoUtils`, `Post`, `PostsRepository` (edit window + nearby filter), `AuthService`
+- **Unit tests:** `GeoUtils`, `Post`, `PostsRepository` (edit window + nearby filter), `AuthService`, `userFacingErrorMessage`
 - **Widget tests:** `SignInSheet` (mode toggle, validation, password visibility), `CreateNoteScreen` (auth gate), `MyNotesScreen` (auth gate + empty list)
 
 Developed on branches `feat/unit-tests` and `feat/widget-tests`.
@@ -108,7 +108,7 @@ lib/
         data/               # PostsRepository (Firestore queries, update, delete)
         domain/             # Post model
     screens/                # UI: splash, nav shell, map, my notes, create, settings, auth sheet
-    shared/                 # LocationService, GeoUtils, map tiles, settings, widgets
+    shared/                 # errors, location, geo, map tiles, settings, widgets
     theme/                  # ZanzoTheme (Material 3)
 ```
 
@@ -161,7 +161,15 @@ Development was done incrementally with regular commits and descriptive messages
 
 - **GitHub username:** beluga
 - **GitHub Classroom repo:** https://github.com/MQ-COMP3130/mobile-application-development-project-50-beluga-mq
-- **APK:** To be uploaded to the course app store — http://3.104.146.108/ (release build pending)
+- **APK:** To be uploaded to the course app store — http://3.104.146.108/
+
+Build a release APK when ready:
+
+```bash
+flutter build apk --release
+```
+
+Output: `build/app/outputs/flutter-apk/app-release.apk`
 
 ### Authors
 

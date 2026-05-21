@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../features/auth/data/auth_service.dart';
 import '../../shared/settings/app_settings.dart';
+import '../../shared/errors/user_facing_error.dart';
 import '../auth/sign_in_sheet.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -287,7 +288,7 @@ class SettingsScreen extends StatelessWidget {
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Sign out failed: $e')),
+        SnackBar(content: Text(userFacingErrorMessage(e))),
       );
     }
   }
