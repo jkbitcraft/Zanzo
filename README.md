@@ -181,9 +181,8 @@ Development was done incrementally with regular commits and descriptive messages
 
 - **GitHub username:** beluga
 - **GitHub Classroom repo:** https://github.com/MQ-COMP3130/mobile-application-development-project-50-beluga-mq
-- **APK:** To be uploaded to the course app store — http://3.104.146.108/
-
-Build a release APK when ready:
+- **APK:** Upload `build/app/outputs/flutter-apk/app-release.apk` to the course app store — http://3.104.146.108/ (then add the store link here after upload).
+- **Release build (local):** version `1.0.0+1`, built 21 May 2026 (~53 MB). Rebuild with:
 
 ```bash
 flutter build apk --release
