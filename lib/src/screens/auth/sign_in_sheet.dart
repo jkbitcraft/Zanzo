@@ -26,6 +26,7 @@ class _SignInSheetState extends State<SignInSheet> {
   bool _busy = false;
   bool _obscurePassword = true;
   String? _error;
+  String? _info;
 
   @override
   void dispose() {
@@ -34,20 +35,95 @@ class _SignInSheetState extends State<SignInSheet> {
     super.dispose();
   }
 
-  Future<void> _run(Future<void> Function() fn) async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await fn();
-      if (!mounted) return;
-      Navigator.of(context).pop(true);
-    } catch (e) {
-      setState(() => _error = userFacingErrorMessage(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+  Future<void> _showForgotPasswordDialog() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final emailController = TextEditingController(text: _email.text.trim());
+    final sent = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        var sending = false;
+        String? dialogError;
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            Future<void> sendReset() async {
+              final email = emailController.text.trim();
+              if (email.isEmpty) {
+                setDialogState(
+                  () => dialogError = 'Enter the email for your account.',
+                );
+                return;
+              }
+              setDialogState(() {
+                sending = true;
+                dialogError = null;
+              });
+              try {
+                await _auth.sendPasswordResetEmail(email: email);
+                if (dialogContext.mounted) {
+                  Navigator.pop(dialogContext, true);
+                }
+              } catch (e) {
+                setDialogState(() {
+                  dialogError = userFacingErrorMessage(e);
+                  sending = false;
+                });
+              }
+            }
+
+            return AlertDialog(
+              title: const Text('Reset password'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'We will email you a link to choose a new password.',
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [AutofillHints.email],
+                    decoration: const InputDecoration(labelText: 'Email'),
+                    enabled: !sending,
+                  ),
+                  if (dialogError != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      dialogError!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: sending
+                      ? null
+                      : () => Navigator.pop(dialogContext, false),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: sending ? null : sendReset,
+                  child: Text(sending ? 'Sending…' : 'Send link'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    emailController.dispose();
+    if (!mounted || sent != true) return;
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text(
+          'If that email is registered, a reset link is on its way.',
+        ),
+      ),
+    );
   }
 
   @override
@@ -107,33 +183,93 @@ class _SignInSheetState extends State<SignInSheet> {
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ],
+              if (_info != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _info!,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _busy
                     ? null
-                    : () => _run(() async {
-                          final email = _email.text.trim();
-                          final pass = _password.text;
-                          if (email.isEmpty || pass.isEmpty) {
-                            throw StateError('Email and password required.');
-                          }
+                    : () async {
+                        final email = _email.text.trim();
+                        final pass = _password.text;
+                        if (email.isEmpty || pass.isEmpty) {
+                          setState(() {
+                            _error = 'Email and password required.';
+                            _info = null;
+                          });
+                          return;
+                        }
+                        setState(() {
+                          _busy = true;
+                          _error = null;
+                          _info = null;
+                        });
+                        try {
                           if (_isLogin) {
                             await _auth.signInWithEmail(
                               email: email,
                               password: pass,
                             );
+                            await _auth.reloadCurrentUser();
+                            if (!_auth.isCurrentUserEmailVerified) {
+                              setState(() {
+                                _info =
+                                    'Signed in. Check your inbox to verify your email, or resend from Settings.';
+                              });
+                              await Future<void>.delayed(
+                                const Duration(milliseconds: 2200),
+                              );
+                            }
                           } else {
                             await _auth.registerWithEmail(
                               email: email,
                               password: pass,
                             );
+                            await _auth.sendEmailVerification();
+                            setState(() {
+                              _info =
+                                  'Account created. Check your inbox for a verification link.';
+                            });
+                            await Future<void>.delayed(
+                              const Duration(milliseconds: 2200),
+                            );
                           }
-                        }),
+                          if (!context.mounted) return;
+                          Navigator.of(context).pop(true);
+                        } catch (e) {
+                          setState(() => _error = userFacingErrorMessage(e));
+                        } finally {
+                          if (mounted) setState(() => _busy = false);
+                        }
+                      },
                 child: Text(_isLogin ? 'Sign in' : 'Create account'),
               ),
+              if (_isLogin) ...[
+                const SizedBox(height: 4),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: _busy ? null : _showForgotPasswordDialog,
+                    child: const Text('Forgot password?'),
+                  ),
+                ),
+              ],
               const SizedBox(height: 8),
               TextButton(
-                onPressed: _busy ? null : () => setState(() => _isLogin = !_isLogin),
+                onPressed: _busy
+                    ? null
+                    : () => setState(() {
+                          _isLogin = !_isLogin;
+                          _error = null;
+                          _info = null;
+                        }),
                 child: Text(
                   _isLogin
                       ? 'Need an account? Create one'

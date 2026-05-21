@@ -22,6 +22,7 @@ In practice, Zanzo centres on a map of your surroundings. You can open the app a
 - **Location services** — Zanzo requests location only when it is needed (to view nearby notes or drop a note), and gives clear error messages if services are disabled or permission is denied.
 - **Personalisation & theming** — A settings screen lets you switch between light, dark, and system theme, choose whether the map follows the app theme, and customise the colour and icon style of your note pins.
 
+- **Account recovery & verification** — Forgot-password email from the sign-in sheet; verification email on sign-up with resend from Settings when not yet verified.
 - **Security & rules** — Firestore security rules enforce that anyone can read non-deleted posts, but only the original author can create, edit within the time window, or soft-delete their own notes. Hard deletes are blocked.
 
 ---
@@ -64,7 +65,9 @@ Compared to posting on Instagram/TikTok or a public campus group, Zanzo is desig
 | Email | testing@testing.mq.edu.au |
 | Password | testing |
 
-This account can be used to create, edit (within 30 minutes), and delete notes during marking. Marker can also choose to make their own account. 
+This account can be used to create, edit (within 30 minutes), and delete notes during marking. Marker can also choose to make their own account.
+
+**Password reset and verification emails** come from Firebase (`noreply@…firebaseapp.com`). If nothing appears in the inbox within a few minutes, check **Spam** or **Promotions** (common for university and Gmail inboxes).
 
 ### Prerequisites
 
@@ -95,7 +98,7 @@ flutter test
 All tests should pass before submission. Coverage includes:
 
 - **Unit tests:** `GeoUtils`, `Post`, `PostsRepository` (edit window + nearby filter), `AuthService`, `userFacingErrorMessage`
-- **Widget tests:** `SignInSheet` (mode toggle, validation, password visibility), `CreateNoteScreen` (auth gate), `MyNotesScreen` (auth gate + empty list), `HomeScreen` (location error + retry, demo notes, nearby count)
+- **Widget tests:** `SignInSheet` (mode toggle, validation, password visibility, forgot password), `CreateNoteScreen` (auth gate), `MyNotesScreen` (auth gate + empty list), `HomeScreen` (location error + retry, demo notes, nearby count)
 
 ### Git branches used
 
@@ -105,6 +108,7 @@ All tests should pass before submission. Coverage includes:
 | `feat/unit-tests` | Unit tests for domain/repository/auth helpers |
 | `feat/widget-tests` | Widget tests for sign-in, create, and my notes |
 | `fix/auth-error-messages` | User-friendly Firebase and location error messages (merged to `main`) |
+| `feat/auth-reset-verify` | Password reset email + email verification on sign-up and in Settings |
 
 ### Project structure
 
@@ -174,7 +178,8 @@ If a platform behaves differently, it will be documented here so markers can rep
 
 ### Known limitations / future work
 
-- No password reset / email verification flow (not required for core marking).
+- **Password reset** — “Forgot password?” on the sign-in sheet sends a Firebase reset email. Check **Spam** if it does not arrive in the inbox.
+- **Email verification** — sent automatically on sign-up; unverified users can resend from **Settings**. Check **Spam** for the verification link.
 - Nearby search uses a simple “fetch then filter by distance” approach rather than geo-indexing (keeps the data model simple).
 - Offline-first behaviour is not a focus; the app expects connectivity for syncing notes.
 

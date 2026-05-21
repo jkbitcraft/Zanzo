@@ -218,21 +218,43 @@ class SettingsScreen extends StatelessWidget {
                       },
                     );
                   }
-                  return ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: theme.colorScheme.primaryContainer,
-                      child: Text(
-                        (user.email ?? 'Z').substring(0, 1).toUpperCase(),
-                        style: TextStyle(
-                          color: theme.colorScheme.onPrimaryContainer,
-                          fontWeight: FontWeight.w600,
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (!user.emailVerified)
+                        ListTile(
+                          leading: Icon(
+                            Icons.mark_email_unread_outlined,
+                            color: theme.colorScheme.primary,
+                          ),
+                          title: const Text('Verify your email'),
+                          subtitle: const Text(
+                            'Tap to resend the confirmation link',
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => _resendEmailVerification(context),
                         ),
+                      ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: theme.colorScheme.primaryContainer,
+                          child: Text(
+                            (user.email ?? 'Z').substring(0, 1).toUpperCase(),
+                            style: TextStyle(
+                              color: theme.colorScheme.onPrimaryContainer,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        title: Text(user.email ?? 'Signed in'),
+                        subtitle: Text(
+                          user.emailVerified
+                              ? 'Tap to sign out'
+                              : 'Email not verified yet · tap to sign out',
+                        ),
+                        trailing: const Icon(Icons.logout),
+                        onTap: () => _confirmSignOut(context),
                       ),
-                    ),
-                    title: Text(user.email ?? 'Signed in'),
-                    subtitle: const Text('Tap to sign out'),
-                    trailing: const Icon(Icons.logout),
-                    onTap: () => _confirmSignOut(context),
+                    ],
                   );
                 },
               ),
@@ -254,6 +276,23 @@ class SettingsScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static Future<void> _resendEmailVerification(BuildContext context) async {
+    try {
+      await AuthService(FirebaseAuth.instance).sendEmailVerification();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Verification email sent. Check your inbox.'),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(userFacingErrorMessage(e))),
+      );
+    }
   }
 
   Future<void> _confirmSignOut(BuildContext context) async {

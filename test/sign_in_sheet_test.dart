@@ -49,6 +49,20 @@ void main() {
       expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
     });
 
+    testWidgets('shows forgot password only in sign-in mode', (tester) async {
+      final auth = MockFirebaseAuth();
+      await tester.pumpWidget(
+        wrap(SignInSheet(authService: AuthService(auth))),
+      );
+
+      expect(find.text('Forgot password?'), findsOneWidget);
+
+      await tester.tap(find.text('Need an account? Create one'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Forgot password?'), findsNothing);
+    });
+
     testWidgets('shows error when email and password are empty', (tester) async {
       final auth = MockFirebaseAuth();
       await tester.pumpWidget(

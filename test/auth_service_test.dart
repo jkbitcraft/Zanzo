@@ -30,5 +30,39 @@ void main() {
 
       expect(auth.currentUser, isNull);
     });
+
+    test('sendPasswordResetEmail completes without error', () async {
+      final auth = MockFirebaseAuth();
+      final service = AuthService(auth);
+
+      await expectLater(
+        service.sendPasswordResetEmail(email: 'reset@example.com'),
+        completes,
+      );
+    });
+
+    test('sendEmailVerification throws when not signed in', () async {
+      final auth = MockFirebaseAuth(signedIn: false);
+      final service = AuthService(auth);
+
+      expect(
+        () => service.sendEmailVerification(),
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('isCurrentUserEmailVerified reflects mock user', () {
+      final auth = MockFirebaseAuth(
+        signedIn: true,
+        mockUser: MockUser(
+          uid: 'test-uid',
+          email: 'a@b.com',
+          isEmailVerified: true,
+        ),
+      );
+      final service = AuthService(auth);
+
+      expect(service.isCurrentUserEmailVerified, isTrue);
+    });
   });
 }
