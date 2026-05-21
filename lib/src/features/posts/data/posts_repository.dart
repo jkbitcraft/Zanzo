@@ -1,8 +1,13 @@
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/foundation.dart';
 
+import '../../../../firebase_options.dart';
+import '../domain/pending_post.dart';
 import '../domain/post.dart';
+import '../../../shared/firebase/local_image_upload.dart';
 import '../../../shared/geo/geo_utils.dart';
 
 class PostsRepository {
@@ -108,6 +113,77 @@ class PostsRepository {
       'isDeleted': true,
       'deletedAt': Timestamp.now(),
     });
+  }
+
+  /// Creates a post document (used for online create and offline sync).
+  Future<void> createPost({
+    required String postId,
+    required String userId,
+    required String content,
+    required GeoPoint coordinates,
+    required DateTime createdAt,
+    required DateTime expiresAt,
+    String? locationLabel,
+    String? mediaUrl,
+  }) async {
+    await _firestore.collection('posts').doc(postId).set({
+      'postId': postId,
+      'userId': userId,
+      'content': content,
+      'locationLabel':
+          (locationLabel == null || locationLabel.isEmpty) ? null : locationLabel.trim(),
+      'coordinates': coordinates,
+      'mediaUrl': mediaUrl,
+      'createdAt': Timestamp.fromDate(createdAt),
+      'expiresAt': Timestamp.fromDate(expiresAt),
+      'editedAt': null,
+      'isDeleted': false,
+    });
+  }
+
+  /// Uploads a queued post (and optional local photo) to Firestore + Storage.
+  Future<void> uploadPendingPost(PendingPost pending) async {
+    String? mediaUrl;
+    final localPath = pending.localImagePath;
+    if (localPath != null && localPath.isNotEmpty && !kIsWeb) {
+      mediaUrl = await _uploadLocalImage(
+        userId: pending.userId,
+        postId: pending.postId,
+        localPath: localPath,
+      );
+    }
+
+    await createPost(
+      postId: pending.postId,
+      userId: pending.userId,
+      content: pending.content,
+      coordinates: GeoPoint(pending.latitude, pending.longitude),
+      createdAt: pending.createdAt,
+      expiresAt: pending.expiresAt,
+      locationLabel: pending.locationLabel,
+      mediaUrl: mediaUrl,
+    );
+  }
+
+  Future<String?> _uploadLocalImage({
+    required String userId,
+    required String postId,
+    required String localPath,
+  }) async {
+    final bucket = DefaultFirebaseOptions.currentPlatform.storageBucket;
+    if (bucket == null || bucket.isEmpty) return null;
+
+    final storage = FirebaseStorage.instanceFor(bucket: 'gs://$bucket');
+    final ref = storage.ref('post_media/$userId/$postId.jpg');
+    final metadata = SettableMetadata(
+      contentType: 'image/jpeg',
+      customMetadata: {'postId': postId, 'ownerUid': userId},
+    );
+    return uploadLocalJpegToStorage(
+      ref: ref,
+      localPath: localPath,
+      metadata: metadata,
+    );
   }
 }
 

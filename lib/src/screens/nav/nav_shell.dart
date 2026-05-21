@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../shared/connectivity/connectivity_sync_scope.dart';
 import '../create/create_note_screen.dart';
 import '../home/home_screen.dart';
 import '../mynotes/my_notes_screen.dart';
@@ -24,12 +25,13 @@ class _NavShellState extends State<NavShell> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
-        index: _index,
-        children: _screens,
-      ),
-      bottomNavigationBar: NavigationBar(
+    return ConnectivitySyncScope(
+      child: Scaffold(
+        body: IndexedStack(
+          index: _index,
+          children: _screens,
+        ),
+        bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
         destinations: const [
@@ -54,6 +56,7 @@ class _NavShellState extends State<NavShell> {
             label: 'Settings',
           ),
         ],
+        ),
       ),
     );
   }

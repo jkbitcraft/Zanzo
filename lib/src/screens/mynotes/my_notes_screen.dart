@@ -4,7 +4,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../features/posts/data/offline_post_queue.dart';
 import '../../features/posts/data/posts_repository.dart';
+import '../../features/posts/domain/pending_post.dart';
 import '../../features/posts/domain/post.dart';
 import '../../shared/errors/user_facing_error.dart';
 import '../../shared/widgets/image_popup.dart';
@@ -133,27 +135,94 @@ class _MyNotesListState extends State<_MyNotesList> {
         }
 
         final posts = snap.data!;
-        if (posts.isEmpty) {
-          return const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
-                'You have not dropped any notes yet.\nNotes you create will appear here.',
-                textAlign: TextAlign.center,
-              ),
-            ),
-          );
-        }
 
-        return ListView.separated(
-          padding: const EdgeInsets.all(12),
-          itemCount: posts.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 8),
-          itemBuilder: (context, i) {
-            return _MyNoteCard(post: posts[i], repo: _repo);
+        return FutureBuilder<List<PendingPost>>(
+          future: OfflinePostQueue.listForUser(widget.user.uid),
+          builder: (context, pendingSnap) {
+            final pending = pendingSnap.data ?? const [];
+
+            if (posts.isEmpty && pending.isEmpty) {
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text(
+                    'You have not dropped any notes yet.\nNotes you create will appear here.',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              );
+            }
+
+            return ListView.separated(
+              padding: const EdgeInsets.all(12),
+              itemCount: pending.length + posts.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              itemBuilder: (context, i) {
+                if (i < pending.length) {
+                  return _PendingNoteCard(pending: pending[i]);
+                }
+                return _MyNoteCard(post: posts[i - pending.length], repo: _repo);
+              },
+            );
           },
         );
       },
+    );
+  }
+}
+
+class _PendingNoteCard extends StatelessWidget {
+  const _PendingNoteCard({required this.pending});
+
+  final PendingPost pending;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      elevation: 0,
+      color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.45),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.cloud_upload_outlined,
+                  size: 18,
+                  color: theme.colorScheme.onSecondaryContainer,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Waiting to upload',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.onSecondaryContainer,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(pending.content, style: theme.textTheme.bodyLarge),
+            if (pending.locationLabel != null &&
+                pending.locationLabel!.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                pending.locationLabel!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

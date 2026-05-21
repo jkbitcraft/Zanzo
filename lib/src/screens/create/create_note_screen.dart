@@ -7,7 +7,10 @@ import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../firebase_options.dart';
+import '../../features/posts/data/offline_post_queue.dart';
 import '../../features/posts/data/posts_repository.dart';
+import '../../features/posts/domain/pending_post.dart';
+import '../../shared/connectivity/app_connectivity.dart';
 import '../../shared/firebase/xfile_upload.dart';
 import '../../shared/geo/location_service.dart';
 import '../../shared/errors/user_facing_error.dart';
@@ -18,10 +21,22 @@ import '../auth/sign_in_sheet.dart';
 const int kNoteMaxLength = 100;
 
 class CreateNoteScreen extends StatelessWidget {
-  const CreateNoteScreen({super.key, FirebaseAuth? auth}) : _auth = auth;
+  const CreateNoteScreen({
+    super.key,
+    FirebaseAuth? auth,
+    FirebaseFirestore? firestore,
+    Future<bool> Function()? checkOnline,
+  })  : _auth = auth,
+        _firestore = firestore,
+        _checkOnline = checkOnline;
 
   /// Optional override for tests; defaults to [FirebaseAuth.instance].
   final FirebaseAuth? _auth;
+
+  /// Optional override for tests; defaults to [FirebaseFirestore.instance] on submit.
+  final FirebaseFirestore? _firestore;
+
+  final Future<bool> Function()? _checkOnline;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +54,11 @@ class CreateNoteScreen extends StatelessWidget {
                 final user = snapshot.data;
                 return user == null
                     ? const _CreateRequiresAuth()
-                    : _CreateComposer(user: user);
+                    : _CreateComposer(
+                        user: user,
+                        firestore: _firestore,
+                        checkOnline: _checkOnline,
+                      );
               },
             ),
           ),
@@ -83,9 +102,15 @@ class _CreateRequiresAuth extends StatelessWidget {
 }
 
 class _CreateComposer extends StatefulWidget {
-  const _CreateComposer({required this.user});
+  const _CreateComposer({
+    required this.user,
+    this.firestore,
+    this.checkOnline,
+  });
 
   final User user;
+  final FirebaseFirestore? firestore;
+  final Future<bool> Function()? checkOnline;
 
   @override
   State<_CreateComposer> createState() => _CreateComposerState();
@@ -201,25 +226,57 @@ class _CreateComposerState extends State<_CreateComposer> {
       final now = DateTime.now();
       final postId = const Uuid().v4();
       final expiresAt = now.add(PostsRepository.noteLifetime);
+      final label = _label.text.trim().isEmpty ? null : _label.text.trim();
+      final checkOnline = widget.checkOnline ?? AppConnectivity.isOnline;
+      final online = await checkOnline();
 
+      if (!online) {
+        await OfflinePostQueue.enqueue(
+          post: PendingPost(
+            postId: postId,
+            userId: widget.user.uid,
+            content: text,
+            locationLabel: label,
+            latitude: pos.latitude,
+            longitude: pos.longitude,
+            createdAt: now,
+            expiresAt: expiresAt,
+          ),
+          image: _image,
+        );
+        if (!mounted) return;
+        _content.clear();
+        _label.clear();
+        setState(() => _image = null);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Saved on this device. It will upload when you are back online.',
+            ),
+          ),
+        );
+        return;
+      }
+
+      final repo = PostsRepository(
+        widget.firestore ?? FirebaseFirestore.instance,
+      );
       String? mediaUrl;
       final img = _image;
       if (img != null) {
         mediaUrl = await _uploadImage(postId: postId, file: img);
       }
 
-      await FirebaseFirestore.instance.collection('posts').doc(postId).set({
-        'postId': postId,
-        'userId': widget.user.uid,
-        'content': text,
-        'locationLabel': _label.text.trim().isEmpty ? null : _label.text.trim(),
-        'coordinates': GeoPoint(pos.latitude, pos.longitude),
-        'mediaUrl': mediaUrl,
-        'createdAt': Timestamp.fromDate(now),
-        'expiresAt': Timestamp.fromDate(expiresAt),
-        'editedAt': null,
-        'isDeleted': false,
-      });
+      await repo.createPost(
+        postId: postId,
+        userId: widget.user.uid,
+        content: text,
+        coordinates: GeoPoint(pos.latitude, pos.longitude),
+        createdAt: now,
+        expiresAt: expiresAt,
+        locationLabel: label,
+        mediaUrl: mediaUrl,
+      );
 
       if (!mounted) return;
       _content.clear();

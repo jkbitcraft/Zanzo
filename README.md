@@ -8,6 +8,8 @@ Sharing everyday moments online often feels risky. Between CCTV, phones recordin
 
 In practice, Zanzo centres on a map of your surroundings. You can open the app and browse nearby notes without an account. Location is used to show note-pins around you, and notes are only readable within about **100 metres**—roughly the distance where our eyes can still make out details before they begin to blur and distort. If there are no real notes nearby, Zanzo shows a small set of randomly generated notes as a gentle reminder that you are not alone, and that it is also okay to be by yourself. To drop your own note, sign in with email and password, write a short message (up to 100 characters), optionally add a photo and a brief description, and post. The note is pinned to your current GPS position. Your posts appear under **My Notes**, where you can edit them within the first 30 minutes or delete them at any time. Everything expires after seven days, so the map stays a living snapshot rather than a permanent archive.
 
+Zanzo is not about dwelling on the past. It is about noticing what is beautiful while you can—and accepting that those moments inevitably pass. The seven-day limit, the soft-delete, and the anonymous map are deliberate: a gentle cap on how long a note lingers, not an archive to revisit forever.
+
 ---
 
 ## Main features
@@ -23,6 +25,7 @@ In practice, Zanzo centres on a map of your surroundings. You can open the app a
 - **Personalisation & theming** — A settings screen lets you switch between light, dark, and system theme, choose whether the map follows the app theme, and customise the colour and icon style of your note pins.
 
 - **Account recovery & verification** — Forgot-password email from the sign-in sheet; verification email on sign-up with resend from Settings when not yet verified.
+- **Offline posting (signed in)** — Without internet, signed-in users can still compose a note at their GPS position; it is saved on the device and uploads automatically when connectivity returns. The map does not load other people’s notes while offline.
 - **Security & rules** — Firestore security rules enforce that anyone can read non-deleted posts, but only the original author can create, edit within the time window, or soft-delete their own notes. Hard deletes are blocked.
 
 ---
@@ -73,6 +76,7 @@ This account can be used to create, edit (within 30 minutes), and delete notes d
 
 - Flutter SDK (Dart SDK `^3.11.0`) — see `pubspec.yaml`
 - Firebase project configured via `flutterfire configure` (generated `lib/firebase_options.dart`)
+- **Internet connection** — required for Firebase (Auth, Firestore, Storage) and for **map tiles** (OpenStreetMap / CARTO basemaps are fetched online; only a small on-device tile cache helps on repeat views, not full offline maps)
 - Android emulator and/or Chrome for testing
 
 ### Run the app
@@ -97,7 +101,7 @@ flutter test
 
 All tests should pass before submission. Coverage includes:
 
-- **Unit tests:** `GeoUtils`, `Post`, `PostsRepository` (edit window + nearby filter), `AuthService`, `userFacingErrorMessage`
+- **Unit tests:** `GeoUtils`, `Post`, `PendingPost`, `PostsRepository` (edit window + nearby filter), `AuthService`, `userFacingErrorMessage`
 - **Widget tests:** `SignInSheet` (mode toggle, validation, password visibility, forgot password), `CreateNoteScreen` (auth gate), `MyNotesScreen` (auth gate + empty list), `HomeScreen` (location error + retry, demo notes, nearby count)
 
 ### Git branches used
@@ -109,6 +113,7 @@ All tests should pass before submission. Coverage includes:
 | `feat/widget-tests` | Widget tests for sign-in, create, and my notes |
 | `fix/auth-error-messages` | User-friendly Firebase and location error messages (merged to `main`) |
 | `feat/auth-reset-verify` | Password reset email + email verification on sign-up and in Settings |
+| `feat/offline-post-queue` | Signed-in offline compose + upload on reconnect; map/location blockers |
 
 ### Project structure
 
@@ -181,7 +186,7 @@ If a platform behaves differently, it will be documented here so markers can rep
 - **Password reset** — “Forgot password?” on the sign-in sheet sends a Firebase reset email. Check **Spam** if it does not arrive in the inbox.
 - **Email verification** — sent automatically on sign-up; unverified users can resend from **Settings**. Check **Spam** for the verification link.
 - Nearby search uses a simple “fetch then filter by distance” approach rather than geo-indexing (keeps the data model simple).
-- **Map tab** shows a full-screen message when offline or when location is unavailable; other tabs may still open but posting still needs GPS and network.
+- **Map tab** shows a full-screen message when offline or when location is unavailable; browsing others’ notes needs network. **Create** (while signed in) can queue a note offline; **My Notes** shows “Waiting to upload” until sync. After adding `connectivity_plus`, use a full app restart (`flutter run`), not hot reload, so the native plugin registers.
 
 ### Git history
 

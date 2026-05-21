@@ -90,14 +90,20 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _resolveCheckOnline = widget._checkOnline ?? AppConnectivity.isOnline;
     _resolveWatchOnline = widget._watchOnline ?? AppConnectivity.watchOnline();
-    _onlineSub = _resolveWatchOnline.listen((online) {
-      if (!mounted) return;
-      final wasOffline = !_isOnline;
-      setState(() => _isOnline = online);
-      if (wasOffline && online) {
-        unawaited(_refreshSnapshotAndPosts());
-      }
-    });
+    _onlineSub = _resolveWatchOnline.listen(
+      (online) {
+        if (!mounted) return;
+        final wasOffline = !_isOnline;
+        setState(() => _isOnline = online);
+        if (wasOffline && online) {
+          unawaited(_refreshSnapshotAndPosts());
+        }
+      },
+      onError: (_, _) {
+        if (!mounted) return;
+        setState(() => _isOnline = true);
+      },
+    );
     unawaited(_bootstrap());
   }
 
