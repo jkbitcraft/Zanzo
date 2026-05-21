@@ -11,20 +11,33 @@ import '../auth/sign_in_sheet.dart';
 import '../create/create_note_screen.dart' show kNoteMaxLength;
 
 class MyNotesScreen extends StatelessWidget {
-  const MyNotesScreen({super.key});
+  const MyNotesScreen({
+    super.key,
+    FirebaseAuth? auth,
+    FirebaseFirestore? firestore,
+  })  : _auth = auth,
+        _firestore = firestore;
+
+  /// Optional override for tests; defaults to [FirebaseAuth.instance].
+  final FirebaseAuth? _auth;
+
+  /// Optional override for tests; defaults to [FirebaseFirestore.instance].
+  final FirebaseFirestore? _firestore;
 
   @override
   Widget build(BuildContext context) {
+    final auth = _auth ?? FirebaseAuth.instance;
     return Scaffold(
       appBar: AppBar(title: const Text('My notes')),
       body: StreamBuilder<User?>(
-        stream: FirebaseAuth.instance.authStateChanges(),
+        stream: auth.authStateChanges(),
         builder: (context, snapshot) {
           final user = snapshot.data;
           if (user == null) {
             return const _MyNotesRequiresAuth();
           }
-          return _MyNotesList(user: user);
+          final firestore = _firestore ?? FirebaseFirestore.instance;
+          return _MyNotesList(user: user, firestore: firestore);
         },
       ),
     );
@@ -68,16 +81,17 @@ class _MyNotesRequiresAuth extends StatelessWidget {
 }
 
 class _MyNotesList extends StatefulWidget {
-  const _MyNotesList({required this.user});
+  const _MyNotesList({required this.user, required this.firestore});
 
   final User user;
+  final FirebaseFirestore firestore;
 
   @override
   State<_MyNotesList> createState() => _MyNotesListState();
 }
 
 class _MyNotesListState extends State<_MyNotesList> {
-  final _repo = PostsRepository(FirebaseFirestore.instance);
+  late final PostsRepository _repo = PostsRepository(widget.firestore);
 
   /// Drives the per-second countdown rebuild without reissuing Firestore reads.
   late final Timer _ticker;

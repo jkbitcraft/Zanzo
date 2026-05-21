@@ -4,14 +4,19 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../../features/auth/data/auth_service.dart';
 
 class SignInSheet extends StatefulWidget {
-  const SignInSheet({super.key});
+  const SignInSheet({super.key, AuthService? authService})
+      : _authService = authService;
+
+  /// Optional override for tests; defaults to [FirebaseAuth.instance].
+  final AuthService? _authService;
 
   @override
   State<SignInSheet> createState() => _SignInSheetState();
 }
 
 class _SignInSheetState extends State<SignInSheet> {
-  final _auth = AuthService(FirebaseAuth.instance);
+  late final AuthService _auth =
+      widget._authService ?? AuthService(FirebaseAuth.instance);
 
   final _email = TextEditingController();
   final _password = TextEditingController();

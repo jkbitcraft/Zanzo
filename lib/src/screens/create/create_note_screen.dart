@@ -17,10 +17,14 @@ import '../auth/sign_in_sheet.dart';
 const int kNoteMaxLength = 100;
 
 class CreateNoteScreen extends StatelessWidget {
-  const CreateNoteScreen({super.key});
+  const CreateNoteScreen({super.key, FirebaseAuth? auth}) : _auth = auth;
+
+  /// Optional override for tests; defaults to [FirebaseAuth.instance].
+  final FirebaseAuth? _auth;
 
   @override
   Widget build(BuildContext context) {
+    final auth = _auth ?? FirebaseAuth.instance;
     return Scaffold(
       appBar: AppBar(title: const Text('Create note')),
       body: SafeArea(
@@ -29,7 +33,7 @@ class CreateNoteScreen extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: StreamBuilder<User?>(
-              stream: FirebaseAuth.instance.authStateChanges(),
+              stream: auth.authStateChanges(),
               builder: (context, snapshot) {
                 final user = snapshot.data;
                 return user == null
