@@ -1,2 +1,163 @@
-# MobileApplicationAssignment
+# MobileApplicationAssignment (48529133)
 Submission Box for S1, 2026- Major Assignment
+
+# Zanzo
+
+**Tagline:** A fleeting remnant of something once beautiful. 
+
+## What is Zanzo?
+
+Sharing everyday moments online often feels risky. Between CCTV, phones recording everything, and social feeds that invite judgment, many people stay quiet about something kind, funny, or beautiful they noticed. Posting on your own profile can feel performative or like you are posting for likes rather than sharing something real. **Zanzo** is for people who still want to capture a moment without being targeted: a short, anonymous note pinned to where it happened. Praise a good deed from a distance, share something small that made you smile, or offer a compliment you are too shy to say in person. Notes expire after seven days, leaving only **a fleeting remnant of something once beautiful**. Others nearby can open the map, glimpse what made someone else happy, and hopefully smile — reminded that small joys are still happening around them.
+
+In practice, Zanzo centres on a map of your surroundings. You can open the app and browse nearby notes without an account. Location is used to show note-pins around you, and notes are only readable within about **100 metres**—roughly the distance where our eyes can still make out details before they begin to blur and distort. If there are no real notes nearby, Zanzo shows a small set of randomly generated notes as a gentle reminder that you are not alone, and that it is also okay to be by yourself. To drop your own note, sign in with email and password, write a short message (up to 100 characters), optionally add a photo and a brief description, and post. The note is pinned to your current GPS position. Your posts appear under **My Notes**, where you can edit them within the first 30 minutes or delete them at any time. Everything expires after seven days, so the map stays a living snapshot rather than a permanent archive.
+
+---
+
+## Main features
+
+- **Map home screen** — Zanzo opens to a map centred on your current location, showing nearby note pins within roughly 100 metres. If there are no real notes nearby, a small set of demo notes appears so the map never feels empty.
+- **Anonymous browsing** — Anyone can open the app and quietly browse nearby notes without creating an account. You only see content that is physically close to you, keeping the experience grounded in real places.
+- **Drop a note (Create)** — After signing in with email and password, you can drop a short note (up to 100 characters) pinned to your current GPS location, with an optional place description like “under the big tree”.
+- **Photos on notes** — When posting, you can attach an optional photo either by taking a picture with your camera or choosing one from your gallery. Photos are uploaded to Firebase Storage and shown alongside the note.
+
+- **My notes (Read)** — A dedicated “My Notes” screen lists everything you have posted, with live countdowns showing how long each note has until it expires. This list updates automatically as Firestore changes.
+- **Edit & delete (Update / Delete)** — You can edit the text and location label of a note for the first 30 minutes after posting, and soft-delete any of your notes at any time. Changes are confirmed with clear snackbars.
+- **Location services** — Zanzo requests location only when it is needed (to view nearby notes or drop a note), and gives clear error messages if services are disabled or permission is denied.
+- **Personalisation & theming** — A settings screen lets you switch between light, dark, and system theme, choose whether the map follows the app theme, and customise the colour and icon style of your note pins.
+
+- **Security & rules** — Firestore security rules enforce that anyone can read non-deleted posts, but only the original author can create, edit within the time window, or soft-delete their own notes. Hard deletes are blocked.
+
+---
+
+## Users
+
+### User groups
+
+| Group | Needs | How Zanzo helps |
+|-------|--------|-----------------|
+| Quiet browsers | Low-pressure way to explore what others noticed nearby | Browse notes anonymously on the map, limited to your real surroundings and a short viewing radius |
+| Shy contributors | Share a compliment, small joy, or moment without feeling watched | Sign in to drop an anonymous note pinned to where it happened (optionally with a photo) |
+| People who want ephemerality | Share without building a permanent “post history” | Notes expire after seven days and can be deleted by the author |
+| Markers / demo audience | Quick, reliable way to test the full feature set | Test account below; demo notes appear if there are no real posts nearby |
+
+### Persona
+
+**Name:** Alex (21)  
+**Goal:** Leave a kind note or share a small moment without making it “a post” on their own profile.  
+**Frustration with alternatives:** Social media feels performative; messaging a stranger directly can feel awkward; posting publicly invites judgment.  
+**Why Zanzo:** It’s anonymous for readers, tied to real places, and expires—so sharing feels lightweight, local, and temporary.
+
+### Why choose Zanzo over alternatives?
+
+Compared to posting on Instagram/TikTok or a public campus group, Zanzo is designed to be quieter and more grounded. Notes are pinned to real locations and only readable nearby, so the experience feels like discovering moments in your surroundings rather than broadcasting to an audience. The short format and seven-day expiry keep it light and low-stakes, and anonymous browsing means you can explore without having to create a profile.
+
+---
+
+## Technical details
+
+### Test account (for markers)
+
+| Field | Value |
+|-------|--------|
+| Email | testing@testing.mq.edu.au |
+| Password | testing |
+
+This account can be used to create, edit (within 30 minutes), and delete notes during marking. Marker can also choose to make their own account. 
+
+### Prerequisites
+
+- Flutter SDK (Dart SDK `^3.11.0`) — see `pubspec.yaml`
+- Firebase project configured via `flutterfire configure` (generated `lib/firebase_options.dart`)
+- Android emulator and/or Chrome for testing
+
+### Run the app
+
+```bash
+flutter pub get
+flutter run
+```
+
+Example device targets:
+
+```bash
+flutter run -d chrome
+flutter run -d emulator-5554
+```
+
+### Run tests
+
+```bash
+flutter test
+```
+
+Planned coverage: unit tests for non-widget logic (`GeoUtils`, `Post`, `PostsRepository`) and widget tests for key screens (sign-in sheet, create flow, my notes).
+
+### Project structure
+
+```
+lib/
+  main.dart                 # Firebase init, runs ZanzoApp
+  firebase_options.dart     # Generated Firebase config
+  src/
+    app/                    # MaterialApp, routes, theme binding
+    features/
+      auth/data/            # AuthService (email sign-in, register, sign-out)
+      posts/
+        data/               # PostsRepository (Firestore queries, update, delete)
+        domain/             # Post model
+    screens/                # UI: splash, nav shell, map, my notes, create, settings, auth sheet
+    shared/                 # LocationService, GeoUtils, map tiles, settings, widgets
+    theme/                  # ZanzoTheme (Material 3)
+```
+
+Architecture: a simple feature-based structure with a repository + domain model for posts, shared services for location/geo utilities, and UI screens composed under a bottom navigation shell.
+
+### Firebase / backend
+
+| Service | Use in Zanzo |
+|---------|----------------|
+| Firebase Auth | Email/password sign-up, sign-in, sign-out |
+| Cloud Firestore | `posts` collection — note content, coordinates, expiry, soft-delete |
+| Firebase Storage | `post_media/{uid}/{postId}.jpg` for note photos |
+
+Firestore rules live in `firestore.rules` and are designed for public read of non-deleted notes and author-only write access (edit window enforced server-side).
+
+### Device compatibility
+
+| Platform | Status | Notes |
+|----------|--------|--------|
+| Android emulator | Tested (primary target) | Location + camera/gallery + map browsing + CRUD on notes |
+| Chrome (web) | Partially tested | Map + location should work; photo picking may behave differently depending on browser permissions |
+| iOS | Not tested | iOS setup not validated for this submission |
+
+If a platform behaves differently, it will be documented here so markers can reproduce the expected behaviour.
+
+---
+
+## Information for markers
+
+### Quick demo path (~2 minutes)
+
+1. Launch app → splash → **Map** tab.  
+2. Grant location → view nearby notes (or demo notes if none exist).  
+3. Tap a pin → read note content (and photo, if attached).  
+4. **Create** tab → sign in with test account → drop a short note (optional photo).  
+5. **My notes** → confirm new note → **Edit** (if within 30 min) or **Delete**.  
+6. **Settings** → theme / pin customisation → **Sign out**.
+
+### Known limitations / future work
+
+- No password reset / email verification flow (not required for core marking).
+- Nearby search uses a simple “fetch then filter by distance” approach rather than geo-indexing (keeps the data model simple).
+- Offline-first behaviour is not a focus; the app expects connectivity for syncing notes.
+- Test coverage is a work in progress (see “Run tests”).
+
+### Git history
+
+Development was done incrementally with regular commits and descriptive messages (42 commits as of May 2026).
+
+### Authors
+
+- Jun Hoe Kok - 48529133 
+
+---
