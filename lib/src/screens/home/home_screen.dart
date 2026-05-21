@@ -9,12 +9,15 @@ import 'package:latlong2/latlong.dart' as ll;
 
 import '../../features/posts/data/posts_repository.dart';
 import '../../features/posts/domain/post.dart';
+import '../../shared/connectivity/app_connectivity.dart';
 import '../../shared/geo/geo_utils.dart';
+import '../../shared/geo/location_access_exception.dart';
 import '../../shared/geo/location_service.dart';
 import '../../shared/map/osm_tile_provider.dart';
 import '../../shared/settings/app_settings.dart';
 import '../../shared/errors/user_facing_error.dart';
 import '../../shared/widgets/image_popup.dart';
+import '../../shared/widgets/map_requirement_blocker.dart';
 
 /// Supplies GPS for the map; used in tests to avoid real [Geolocator] calls.
 typedef HomeScreenPositionOverride = Future<Position> Function();
@@ -24,14 +27,24 @@ class HomeScreen extends StatefulWidget {
     super.key,
     PostsRepository? postsRepository,
     HomeScreenPositionOverride? fetchPosition,
+    Future<bool> Function()? checkOnline,
+    Stream<bool>? watchOnline,
   })  : _postsRepository = postsRepository,
-        _fetchPosition = fetchPosition;
+        _fetchPosition = fetchPosition,
+        _checkOnline = checkOnline,
+        _watchOnline = watchOnline;
 
   /// Optional override for tests; defaults to [FirebaseFirestore.instance].
   final PostsRepository? _postsRepository;
 
   /// Optional override for tests; defaults to [LocationService.getCurrentOrThrow].
   final HomeScreenPositionOverride? _fetchPosition;
+
+  /// Optional override for tests; defaults to [AppConnectivity.isOnline].
+  final Future<bool> Function()? _checkOnline;
+
+  /// Optional override for tests; defaults to [AppConnectivity.watchOnline].
+  final Stream<bool>? _watchOnline;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -54,14 +67,55 @@ class _HomeScreenState extends State<HomeScreen> {
   Position? _position;
   bool _loading = true;
   String? _error;
+  bool _isOnline = true;
+  bool _locationBlocked = false;
+
+  StreamSubscription<bool>? _onlineSub;
+  late final Future<bool> Function() _resolveCheckOnline;
+  late final Stream<bool> _resolveWatchOnline;
 
   List<Post> _nearbyPosts = const [];
   bool _showingDemos = false;
 
+  static const String _offlineTitle = 'You are offline';
+  static const String _offlineMessage =
+      'We require an internet connection for this app to work.';
+  static const String _locationTitle =
+      'You have not allowed location services';
+  static const String _locationMessage =
+      'We require location services for this app to work.';
+
   @override
   void initState() {
     super.initState();
-    unawaited(_refreshSnapshotAndPosts());
+    _resolveCheckOnline = widget._checkOnline ?? AppConnectivity.isOnline;
+    _resolveWatchOnline = widget._watchOnline ?? AppConnectivity.watchOnline();
+    _onlineSub = _resolveWatchOnline.listen((online) {
+      if (!mounted) return;
+      final wasOffline = !_isOnline;
+      setState(() => _isOnline = online);
+      if (wasOffline && online) {
+        unawaited(_refreshSnapshotAndPosts());
+      }
+    });
+    unawaited(_bootstrap());
+  }
+
+  @override
+  void dispose() {
+    _onlineSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _bootstrap() async {
+    final online = await _resolveCheckOnline();
+    if (!mounted) return;
+    setState(() => _isOnline = online);
+    if (online) {
+      await _refreshSnapshotAndPosts();
+    } else {
+      setState(() => _loading = false);
+    }
   }
 
   Future<Position> _resolvePosition() {
@@ -74,7 +128,19 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       _loading = true;
       _error = null;
+      _locationBlocked = false;
     });
+
+    final online = await _resolveCheckOnline();
+    if (!mounted) return;
+    if (!online) {
+      setState(() {
+        _isOnline = false;
+        _loading = false;
+      });
+      return;
+    }
+    setState(() => _isOnline = true);
 
     try {
       final pos = await _resolvePosition();
@@ -106,6 +172,12 @@ class _HomeScreenState extends State<HomeScreen> {
           );
         });
       }
+    } on LocationAccessException {
+      if (!mounted) return;
+      setState(() {
+        _locationBlocked = true;
+        _loading = false;
+      });
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -230,6 +302,30 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_isOnline) {
+      return Scaffold(
+        body: MapRequirementBlocker(
+          icon: Icons.wifi_off_outlined,
+          title: _offlineTitle,
+          message: _offlineMessage,
+          onRetry: _refreshSnapshotAndPosts,
+        ),
+      );
+    }
+
+    if (_locationBlocked) {
+      return Scaffold(
+        body: MapRequirementBlocker(
+          icon: Icons.location_off_outlined,
+          title: _locationTitle,
+          message: _locationMessage,
+          onRetry: _refreshSnapshotAndPosts,
+          secondaryLabel: 'Open settings',
+          onSecondary: () => Geolocator.openAppSettings(),
+        ),
+      );
+    }
+
     final theme = Theme.of(context);
     final pos = _position;
     final center = pos == null ? null : ll.LatLng(pos.latitude, pos.longitude);
@@ -238,7 +334,7 @@ class _HomeScreenState extends State<HomeScreen> {
       extendBodyBehindAppBar: true,
       body: Stack(
         children: [
-          if (center != null && _error == null)
+          if (center != null)
             ValueListenableBuilder(
               valueListenable: AppSettingsController.instance.settings,
               builder: (context, settings, _) {
@@ -352,7 +448,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            Icons.location_off_outlined,
+                            Icons.cloud_off_outlined,
                             size: 40,
                             color: theme.colorScheme.error,
                           ),

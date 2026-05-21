@@ -1,5 +1,7 @@
 import 'package:geolocator/geolocator.dart';
 
+import 'location_access_exception.dart';
+
 /// Centralised "ask for permission then read GPS" flow.
 ///
 /// Both the home screen and the create-note screen need the user's current
@@ -18,7 +20,7 @@ class LocationService {
   static Future<Position> getCurrentOrThrow({required String purpose}) async {
     final enabled = await Geolocator.isLocationServiceEnabled();
     if (!enabled) {
-      throw StateError('Location services are disabled.');
+      throw LocationAccessException();
     }
 
     var perm = await Geolocator.checkPermission();
@@ -27,7 +29,7 @@ class LocationService {
     }
     if (perm == LocationPermission.denied ||
         perm == LocationPermission.deniedForever) {
-      throw StateError('Location permission is required to $purpose.');
+      throw LocationAccessException();
     }
 
     return Geolocator.getCurrentPosition(

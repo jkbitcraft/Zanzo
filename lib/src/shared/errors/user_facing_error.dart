@@ -1,9 +1,14 @@
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../geo/location_access_exception.dart';
+
 /// Maps thrown errors to short messages suitable for UI display.
 String userFacingErrorMessage(Object error) {
   if (error is FirebaseAuthException) {
     return firebaseAuthErrorMessage(error);
+  }
+  if (error is LocationAccessException) {
+    return error.message;
   }
   if (error is StateError) {
     return error.message;

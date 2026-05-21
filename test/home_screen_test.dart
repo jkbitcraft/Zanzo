@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zanzo/src/features/posts/data/posts_repository.dart';
 import 'package:zanzo/src/screens/home/home_screen.dart';
+import 'package:zanzo/src/shared/geo/location_access_exception.dart';
 import 'package:zanzo/src/shared/map/osm_tile_provider.dart';
 import 'package:zanzo/src/shared/settings/app_settings.dart';
 
@@ -39,28 +40,49 @@ void main() {
     return MaterialApp(home: Scaffold(body: home));
   }
 
-  testWidgets('shows location error and Try again when GPS fails', (tester) async {
+  testWidgets('shows location blocker when GPS is not allowed', (tester) async {
     await tester.pumpWidget(
       wrap(
         HomeScreen(
+          checkOnline: () async => true,
+          watchOnline: Stream<bool>.value(true),
           fetchPosition: () async {
-            throw StateError('Location permission is required to view nearby notes.');
+            throw LocationAccessException();
           },
         ),
       ),
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('You have not allowed location services'), findsOneWidget);
     expect(
-      find.textContaining('Location permission is required'),
+      find.textContaining('We require location services for this app to work'),
       findsOneWidget,
     );
-    expect(find.text('Try again'), findsOneWidget);
+    expect(find.text('Open settings'), findsOneWidget);
+    expect(find.byIcon(Icons.refresh), findsNothing);
+  });
 
-    await tester.tap(find.text('Try again'));
-    await tester.pump();
-    // Retries with the same failing override; button remains available.
-    expect(find.text('Try again'), findsOneWidget);
+  testWidgets('shows offline blocker when there is no connection', (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        HomeScreen(
+          checkOnline: () async => false,
+          watchOnline: Stream<bool>.value(false),
+          fetchPosition: mockPosition,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('You are offline'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'We require an internet connection for this app to work',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.refresh), findsNothing);
   });
 
   testWidgets('shows sample notes UI when Firestore has no nearby posts', (tester) async {
@@ -72,6 +94,8 @@ void main() {
         HomeScreen(
           postsRepository: repo,
           fetchPosition: mockPosition,
+          checkOnline: () async => true,
+          watchOnline: Stream<bool>.value(true),
         ),
       ),
     );
@@ -106,6 +130,8 @@ void main() {
         HomeScreen(
           postsRepository: PostsRepository(firestore),
           fetchPosition: mockPosition,
+          checkOnline: () async => true,
+          watchOnline: Stream<bool>.value(true),
         ),
       ),
     );

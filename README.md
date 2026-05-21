@@ -181,7 +181,7 @@ If a platform behaves differently, it will be documented here so markers can rep
 - **Password reset** — “Forgot password?” on the sign-in sheet sends a Firebase reset email. Check **Spam** if it does not arrive in the inbox.
 - **Email verification** — sent automatically on sign-up; unverified users can resend from **Settings**. Check **Spam** for the verification link.
 - Nearby search uses a simple “fetch then filter by distance” approach rather than geo-indexing (keeps the data model simple).
-- Offline-first behaviour is not a focus; the app expects connectivity for syncing notes.
+- **Map tab** shows a full-screen message when offline or when location is unavailable; other tabs may still open but posting still needs GPS and network.
 
 ### Git history
 
