@@ -127,7 +127,7 @@ Firestore rules live in `firestore.rules` and are designed for public read of no
 | Platform | Status | Notes |
 |----------|--------|--------|
 | Android emulator | Tested (primary target) | Location + camera/gallery + map browsing + CRUD on notes |
-| Chrome (web) | Partially tested | Map + location should work; photo picking may behave differently depending on browser permissions |
+| Chrome (web) | Tested | Firebase web configured; map tiles use network provider (no on-disk cache); location + gallery upload; camera hidden on web. Developed on branch `feat/chrome-web-support`. |
 | iOS | Not tested | iOS setup not validated for this submission |
 
 If a platform behaves differently, it will be documented here so markers can reproduce the expected behaviour.
