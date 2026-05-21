@@ -128,6 +128,81 @@ void main() {
       expect(first.map((p) => p.postId), ['near']);
     });
   });
+
+  group('PostsRepository.watchUserPosts', () {
+    test('emits only the user posts sorted newest first', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repo = PostsRepository(firestore);
+      final early = DateTime(2026, 5, 20, 10, 0);
+      final late = DateTime(2026, 5, 20, 14, 0);
+
+      await _seedPost(
+        firestore,
+        id: 'mine-old',
+        lat: -33.87,
+        lon: 151.21,
+        createdAt: early,
+        expiresAt: early.add(const Duration(days: 7)),
+        userId: 'uid-1',
+        content: 'older mine',
+      );
+      await _seedPost(
+        firestore,
+        id: 'mine-new',
+        lat: -33.87,
+        lon: 151.21,
+        createdAt: late,
+        expiresAt: late.add(const Duration(days: 7)),
+        userId: 'uid-1',
+        content: 'newer mine',
+      );
+      await _seedPost(
+        firestore,
+        id: 'theirs',
+        lat: -33.87,
+        lon: 151.21,
+        createdAt: late,
+        expiresAt: late.add(const Duration(days: 7)),
+        userId: 'uid-2',
+        content: 'not mine',
+      );
+
+      final list = await repo.watchUserPosts('uid-1').first;
+
+      expect(list.map((p) => p.postId), ['mine-new', 'mine-old']);
+      expect(list.every((p) => p.userId == 'uid-1'), isTrue);
+    });
+
+    test('omits posts marked deleted in Firestore', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repo = PostsRepository(firestore);
+      final now = DateTime(2026, 5, 20, 12, 0);
+
+      await _seedPost(
+        firestore,
+        id: 'active',
+        lat: -33.87,
+        lon: 151.21,
+        createdAt: now,
+        expiresAt: now.add(const Duration(days: 7)),
+        userId: 'uid-1',
+      );
+      await _seedPost(
+        firestore,
+        id: 'removed',
+        lat: -33.87,
+        lon: 151.21,
+        createdAt: now,
+        expiresAt: now.add(const Duration(days: 7)),
+        userId: 'uid-1',
+        isDeleted: true,
+      );
+
+      final list = await repo.watchUserPosts('uid-1').first;
+
+      expect(list.map((p) => p.postId), ['active']);
+    });
+  });
 }
 
 Post _post({required DateTime createdAt}) {
@@ -150,11 +225,13 @@ Future<void> _seedPost(
   required DateTime createdAt,
   required DateTime expiresAt,
   bool isDeleted = false,
+  String userId = 'user',
+  String? content,
 }) {
   return firestore.collection('posts').doc(id).set({
     'postId': id,
-    'userId': 'user',
-    'content': 'note $id',
+    'userId': userId,
+    'content': content ?? 'note $id',
     'coordinates': GeoPoint(lat, lon),
     'createdAt': Timestamp.fromDate(createdAt),
     'expiresAt': Timestamp.fromDate(expiresAt),
