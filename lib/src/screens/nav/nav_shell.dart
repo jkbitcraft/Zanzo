@@ -14,6 +14,9 @@ class NavShell extends StatefulWidget {
 }
 
 class _NavShellState extends State<NavShell> {
+  static const double _wideBreakpoint = 600;
+  static const double _maxShellWidth = 1200;
+
   int _index = 0;
 
   final _screens = const <Widget>[
@@ -23,41 +26,122 @@ class _NavShellState extends State<NavShell> {
     SettingsScreen(),
   ];
 
-  @override
-  Widget build(BuildContext context) {
-    return ConnectivitySyncScope(
-      child: Scaffold(
-        body: IndexedStack(
-          index: _index,
-          children: _screens,
-        ),
-        bottomNavigationBar: NavigationBar(
+  static const _tabs = <_NavTab>[
+    _NavTab(
+      icon: Icons.map_outlined,
+      selectedIcon: Icons.map,
+      label: 'Map',
+    ),
+    _NavTab(
+      icon: Icons.bookmark_border,
+      selectedIcon: Icons.bookmark,
+      label: 'My notes',
+    ),
+    _NavTab(
+      icon: Icons.add_circle_outline,
+      selectedIcon: Icons.add_circle,
+      label: 'Create',
+    ),
+    _NavTab(
+      icon: Icons.settings_outlined,
+      selectedIcon: Icons.settings,
+      label: 'Settings',
+    ),
+  ];
+
+  void _onDestinationSelected(int index) {
+    setState(() => _index = index);
+  }
+
+  Widget _tabBody() {
+    return IndexedStack(
+      index: _index,
+      children: _screens,
+    );
+  }
+
+  Widget _narrowShell() {
+    return Scaffold(
+      body: _tabBody(),
+      bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.map_outlined),
-            selectedIcon: Icon(Icons.map),
-            label: 'Map',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.bookmark_border),
-            selectedIcon: Icon(Icons.bookmark),
-            label: 'My notes',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.add_circle_outline),
-            selectedIcon: Icon(Icons.add_circle),
-            label: 'Create',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: 'Settings',
-          ),
+        onDestinationSelected: _onDestinationSelected,
+        destinations: [
+          for (final tab in _tabs)
+            NavigationDestination(
+              icon: Icon(tab.icon),
+              selectedIcon: Icon(tab.selectedIcon),
+              label: tab.label,
+            ),
         ],
-        ),
       ),
     );
   }
+
+  Widget _wideShell(ColorScheme scheme) {
+    return Scaffold(
+      body: Row(
+        children: [
+          NavigationRail(
+            selectedIndex: _index,
+            onDestinationSelected: _onDestinationSelected,
+            labelType: NavigationRailLabelType.all,
+            backgroundColor: scheme.surface,
+            indicatorColor: scheme.primaryContainer,
+            destinations: [
+              for (final tab in _tabs)
+                NavigationRailDestination(
+                  icon: Icon(tab.icon),
+                  selectedIcon: Icon(tab.selectedIcon),
+                  label: Text(tab.label),
+                ),
+            ],
+          ),
+          VerticalDivider(
+            width: 1,
+            thickness: 1,
+            color: scheme.outlineVariant.withValues(alpha: 0.6),
+          ),
+          Expanded(child: _tabBody()),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return ConnectivitySyncScope(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth > _wideBreakpoint;
+          final shell = wide ? _wideShell(scheme) : _narrowShell();
+
+          if (constraints.maxWidth <= _maxShellWidth) {
+            return shell;
+          }
+
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _maxShellWidth),
+              child: shell,
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _NavTab {
+  const _NavTab({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+  });
+
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
 }
