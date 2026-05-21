@@ -60,13 +60,21 @@ class OsmTileCache {
         ),
       );
 
+  /// In-memory/network tiles only — for widget tests (no `path_provider` plugin).
+  @visibleForTesting
+  static Future<void> initForTest() async {
+    _provider = NetworkTileProvider(
+      headers: <String, String>{'User-Agent': userAgent},
+    );
+  }
+
   /// Build (or rebuild) the cached tile provider. Must be awaited from
   /// `main()` before `runApp()` so the home screen can grab it synchronously.
   static Future<void> init() async {
     if (kIsWeb) {
       // Web has no `dart:io` / file cache; use in-memory HTTP tile fetches.
       _provider = NetworkTileProvider(
-        headers: const {'User-Agent': userAgent},
+        headers: <String, String>{'User-Agent': userAgent},
       );
       return;
     }

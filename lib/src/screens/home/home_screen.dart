@@ -16,15 +16,30 @@ import '../../shared/settings/app_settings.dart';
 import '../../shared/errors/user_facing_error.dart';
 import '../../shared/widgets/image_popup.dart';
 
+/// Supplies GPS for the map; used in tests to avoid real [Geolocator] calls.
+typedef HomeScreenPositionOverride = Future<Position> Function();
+
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({
+    super.key,
+    PostsRepository? postsRepository,
+    HomeScreenPositionOverride? fetchPosition,
+  })  : _postsRepository = postsRepository,
+        _fetchPosition = fetchPosition;
+
+  /// Optional override for tests; defaults to [FirebaseFirestore.instance].
+  final PostsRepository? _postsRepository;
+
+  /// Optional override for tests; defaults to [LocationService.getCurrentOrThrow].
+  final HomeScreenPositionOverride? _fetchPosition;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final _repo = PostsRepository(FirebaseFirestore.instance);
+  late final PostsRepository _repo =
+      widget._postsRepository ?? PostsRepository(FirebaseFirestore.instance);
 
   static const double _kInitialZoom = 17.5;
 
@@ -49,6 +64,12 @@ class _HomeScreenState extends State<HomeScreen> {
     unawaited(_refreshSnapshotAndPosts());
   }
 
+  Future<Position> _resolvePosition() {
+    final override = widget._fetchPosition;
+    if (override != null) return override();
+    return LocationService.getCurrentOrThrow(purpose: 'view nearby notes');
+  }
+
   Future<void> _refreshSnapshotAndPosts() async {
     setState(() {
       _loading = true;
@@ -56,9 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     try {
-      final pos = await LocationService.getCurrentOrThrow(
-        purpose: 'view nearby notes',
-      );
+      final pos = await _resolvePosition();
 
       final posts = await _repo.getNearbyRandomPosts(
         centerLat: pos.latitude,

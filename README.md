@@ -90,9 +90,16 @@ flutter test
 All tests should pass before submission. Coverage includes:
 
 - **Unit tests:** `GeoUtils`, `Post`, `PostsRepository` (edit window + nearby filter), `AuthService`, `userFacingErrorMessage`
-- **Widget tests:** `SignInSheet` (mode toggle, validation, password visibility), `CreateNoteScreen` (auth gate), `MyNotesScreen` (auth gate + empty list)
+- **Widget tests:** `SignInSheet` (mode toggle, validation, password visibility), `CreateNoteScreen` (auth gate), `MyNotesScreen` (auth gate + empty list), `HomeScreen` (location error + retry, demo notes, nearby count)
 
-Developed on branches `feat/unit-tests` and `feat/widget-tests`.
+### Git branches used
+
+| Branch | Purpose |
+|--------|---------|
+| `feat/chrome-web-support` | Firebase web config, Chrome-safe map tiles, image upload/preview |
+| `feat/unit-tests` | Unit tests for domain/repository/auth helpers |
+| `feat/widget-tests` | Widget tests for sign-in, create, and my notes |
+| `fix/auth-error-messages` | User-friendly Firebase and location error messages (merged to `main`) |
 
 ### Project structure
 
@@ -123,6 +130,19 @@ Architecture: a simple feature-based structure with a repository + domain model 
 | Firebase Storage | `post_media/{uid}/{postId}.jpg` for note photos |
 
 Firestore rules live in `firestore.rules` and are designed for public read of non-deleted notes and author-only write access (edit window enforced server-side).
+
+Photo uploads use `storage.rules` under `post_media/{uid}/{postId}.jpg`. Before marking, ensure in the Firebase Console:
+
+1. **Authentication** → Email/Password sign-in is enabled.
+2. **Firestore** → Rules tab matches `firestore.rules` → **Publish**.
+3. **Storage** → bucket is created → Rules tab matches `storage.rules` → **Publish**.
+
+From the repo root (with Firebase CLI logged in):
+
+```bash
+firebase deploy --only firestore
+firebase deploy --only storage
+```
 
 ### Device compatibility
 
@@ -155,7 +175,7 @@ If a platform behaves differently, it will be documented here so markers can rep
 
 ### Git history
 
-Development was done incrementally with regular commits and descriptive messages. Feature branches include `feat/chrome-web-support`, `feat/unit-tests`, and `feat/widget-tests`.
+Development was done incrementally with regular commits and descriptive messages. See **Git branches used** under [Run tests](#run-tests).
 
 ### Submission
 
