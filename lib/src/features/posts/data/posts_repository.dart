@@ -18,33 +18,29 @@ class PostsRepository {
   /// How long a note is visible from the time it was dropped.
   static const Duration noteLifetime = Duration(days: 7);
 
-  /// Fetch recent (last [noteLifetime]), non-deleted posts, then filter
-  /// client-side by distance to avoid complex geo-indexing at this stage.
-  ///
-  /// Returns up to [maxRandom] random posts within [radiusMeters] of (lat, lon).
-  ///
-  /// Fetches at most [fetchCap] recent posts app-wide, then filters by distance
-  /// on the client (simple for a campus-scale MVP without geo indexes).
-  Future<List<Post>> getNearbyRandomPosts({
-    required double centerLat,
-    required double centerLon,
-    double radiusMeters = 100,
-    int maxRandom = 20,
-    int fetchCap = 200,
-  }) async {
-    final since = DateTime.now().subtract(noteLifetime);
+  /// Max Firestore documents read per map refresh/stream (campus-scale cap).
+  static const int defaultNearbyFetchCap = 50;
 
-    // isDeleted filter is required so the query matches Firestore security rules.
-    final snap = await _firestore
+  Query<Map<String, dynamic>> _recentPostsQuery({int? fetchCap}) {
+    final since = DateTime.now().subtract(noteLifetime);
+    return _firestore
         .collection('posts')
         .where('isDeleted', isEqualTo: false)
         .where('createdAt', isGreaterThan: Timestamp.fromDate(since))
         .orderBy('createdAt', descending: true)
-        .limit(fetchCap)
-        .get();
+        .limit(fetchCap ?? defaultNearbyFetchCap);
+  }
 
+  /// Filters [docs] to non-expired posts within [radiusMeters], then samples [maxRandom].
+  static List<Post> filterNearbyPosts({
+    required Iterable<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
+    required double centerLat,
+    required double centerLon,
+    double radiusMeters = 100,
+    int maxRandom = 20,
+  }) {
     final candidates = <Post>[];
-    for (final doc in snap.docs) {
+    for (final doc in docs) {
       final post = Post.fromDoc(doc);
       if (post.isDeleted || post.isExpired()) continue;
       final d = GeoUtils.distanceMeters(
@@ -60,10 +56,46 @@ class PostsRepository {
 
     if (candidates.length <= maxRandom) return candidates;
 
-    // Randomly select maxRandom without bias.
     final rng = Random();
     candidates.shuffle(rng);
     return candidates.take(maxRandom).toList(growable: false);
+  }
+
+  /// One-shot nearby fetch (tests and manual refresh fallback).
+  Future<List<Post>> getNearbyRandomPosts({
+    required double centerLat,
+    required double centerLon,
+    double radiusMeters = 100,
+    int maxRandom = 20,
+    int? fetchCap,
+  }) async {
+    final snap = await _recentPostsQuery(fetchCap: fetchCap).get();
+    return filterNearbyPosts(
+      docs: snap.docs,
+      centerLat: centerLat,
+      centerLon: centerLon,
+      radiusMeters: radiusMeters,
+      maxRandom: maxRandom,
+    );
+  }
+
+  /// Real-time nearby posts for the map (Firestore [snapshots] + client-side radius).
+  Stream<List<Post>> watchNearbyPosts({
+    required double centerLat,
+    required double centerLon,
+    double radiusMeters = 100,
+    int maxRandom = 20,
+    int? fetchCap,
+  }) {
+    return _recentPostsQuery(fetchCap: fetchCap).snapshots().map(
+          (snap) => filterNearbyPosts(
+            docs: snap.docs,
+            centerLat: centerLat,
+            centerLon: centerLon,
+            radiusMeters: radiusMeters,
+            maxRandom: maxRandom,
+          ),
+        );
   }
 
   /// Live stream of all posts authored by [userId], newest first.

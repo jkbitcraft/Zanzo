@@ -220,6 +220,15 @@ class _PendingNoteCard extends StatelessWidget {
                 ),
               ),
             ],
+            const SizedBox(height: 8),
+            Text(
+              'Will upload when you are back online. Edit and delete are '
+              'available after upload in My Notes.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
           ],
         ),
       ),

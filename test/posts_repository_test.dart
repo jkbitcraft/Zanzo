@@ -100,6 +100,34 @@ void main() {
       expect(results.map((p) => p.postId), ['near']);
     });
   });
+
+  group('PostsRepository.watchNearbyPosts', () {
+    test('emits filtered nearby posts from snapshots', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repo = PostsRepository(firestore);
+      final now = DateTime(2026, 5, 20, 12, 0);
+      const centerLat = -33.8688;
+      const centerLon = 151.2093;
+
+      await _seedPost(
+        firestore,
+        id: 'near',
+        lat: centerLat + 0.0001,
+        lon: centerLon,
+        createdAt: now.subtract(const Duration(hours: 1)),
+        expiresAt: now.add(const Duration(days: 7)),
+      );
+
+      final stream = repo.watchNearbyPosts(
+        centerLat: centerLat,
+        centerLon: centerLon,
+        radiusMeters: 100,
+      );
+
+      final first = await stream.first;
+      expect(first.map((p) => p.postId), ['near']);
+    });
+  });
 }
 
 Post _post({required DateTime createdAt}) {

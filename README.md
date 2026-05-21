@@ -14,7 +14,7 @@ Zanzo is not about dwelling on the past. It is about noticing what is beautiful 
 
 ## Main features
 
-- **Map home screen** — Zanzo opens to a map centred on your current location, showing nearby note pins within roughly 100 metres. If there are no real notes nearby, a small set of demo notes appears so the map never feels empty.
+- **Map home screen** — Zanzo opens to a map centred on your current location, showing nearby note pins within roughly 100 metres. The map listens to Firestore in real time (`snapshots()`); use **Refresh** to update your GPS fix. If there are no real notes nearby, a small set of demo notes appears so the map never feels empty.
 - **Anonymous browsing** — Anyone can open the app and quietly browse nearby notes without creating an account. You only see content that is physically close to you, keeping the experience grounded in real places.
 - **Drop a note (Create)** — After signing in with email and password, you can drop a short note (up to 100 characters) pinned to your current GPS location, with an optional place description like “under the big tree”.
 - **Photos on notes** — When posting, you can attach an optional photo either by taking a picture with your camera or choosing one from your gallery. Photos are uploaded to Firebase Storage and shown alongside the note.
@@ -167,7 +167,8 @@ firebase deploy --only storage
 | **Post while offline** | **Signed-in only.** Note + GPS saved in a local queue (`SharedPreferences` + optional photo file). **My Notes** shows “Waiting to upload”. |
 | **Back online** | `PostSyncService` uploads the queue to Firestore/Storage, shows success or retry snackbars, and **refreshes the map** automatically. |
 | **Firestore cache** | On Android, `persistenceEnabled: true` in `main.dart` — may help brief read resilience; writes still use the offline queue. |
-| **Nearby query** | Loads up to 200 recent posts, filters within ~100 m on device (no geo index — appropriate for campus-scale use). |
+| **Nearby query** | Loads up to **50** recent posts (last 7 days, not deleted), filters within ~100 m on device (no geo index — appropriate for campus-scale use). |
+| **Map live sync** | Firestore `snapshots()` on the map tab; pins update when data changes. Manual **Refresh** and post-sync still re-read GPS and rebind the stream. |
 
 **Marker demo — offline upload (~1 min, optional):** Sign in → enable airplane mode → **Create** → drop a short note → **My Notes** (pending) → disable airplane mode → snackbar “uploaded” → **Map** shows your pin (auto-refresh).
 

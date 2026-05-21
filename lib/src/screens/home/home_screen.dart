@@ -72,6 +72,8 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _locationBlocked = false;
 
   StreamSubscription<bool>? _onlineSub;
+  StreamSubscription<List<Post>>? _postsSub;
+  Timer? _postsDebounce;
   VoidCallback? _mapRefreshListener;
   late final Future<bool> Function() _resolveCheckOnline;
   late final Stream<bool> _resolveWatchOnline;
@@ -117,6 +119,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _onlineSub?.cancel();
+    _postsSub?.cancel();
+    _postsDebounce?.cancel();
     if (_mapRefreshListener != null) {
       MapRefreshNotifier.instance.generation.removeListener(_mapRefreshListener!);
     }
@@ -160,34 +164,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
     try {
       final pos = await _resolvePosition();
-
-      final posts = await _repo.getNearbyRandomPosts(
-        centerLat: pos.latitude,
-        centerLon: pos.longitude,
-        radiusMeters: 100,
-        maxRandom: 20,
-      );
-
-      final isEmpty = posts.isEmpty;
-      final visible = isEmpty ? _buildDemoPosts(pos) : posts;
-
       if (!mounted) return;
       final recenter = _position != null;
-      setState(() {
-        _position = pos;
-        _nearbyPosts = visible;
-        _showingDemos = isEmpty;
-        _loading = false;
-      });
-      if (recenter) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          _mapController.move(
-            ll.LatLng(pos.latitude, pos.longitude),
-            _kInitialZoom,
-          );
-        });
-      }
+      setState(() => _position = pos);
+      _listenNearbyPosts(pos, recenter: recenter);
     } on LocationAccessException {
       if (!mounted) return;
       setState(() {
@@ -196,9 +176,65 @@ class _HomeScreenState extends State<HomeScreen> {
       });
     } catch (e) {
       if (!mounted) return;
+      _postsSub?.cancel();
       setState(() {
         _error = userFacingErrorMessage(e);
         _loading = false;
+      });
+    }
+  }
+
+  void _listenNearbyPosts(Position pos, {required bool recenter}) {
+    _postsSub?.cancel();
+    _postsDebounce?.cancel();
+
+    var firstEvent = true;
+    _postsSub = _repo
+        .watchNearbyPosts(
+          centerLat: pos.latitude,
+          centerLon: pos.longitude,
+          radiusMeters: 100,
+          maxRandom: 20,
+        )
+        .listen(
+      (posts) {
+        if (!mounted) return;
+
+        void apply() {
+          final isEmpty = posts.isEmpty;
+          setState(() {
+            _nearbyPosts = isEmpty ? _buildDemoPosts(pos) : posts;
+            _showingDemos = isEmpty;
+            _loading = false;
+            _error = null;
+          });
+        }
+
+        if (firstEvent) {
+          firstEvent = false;
+          apply();
+          return;
+        }
+
+        _postsDebounce?.cancel();
+        _postsDebounce = Timer(const Duration(milliseconds: 300), apply);
+      },
+      onError: (e) {
+        if (!mounted) return;
+        setState(() {
+          _error = userFacingErrorMessage(e);
+          _loading = false;
+        });
+      },
+    );
+
+    if (recenter) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _mapController.move(
+          ll.LatLng(pos.latitude, pos.longitude),
+          _kInitialZoom,
+        );
       });
     }
   }
