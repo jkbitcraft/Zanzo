@@ -10,6 +10,7 @@ import 'package:latlong2/latlong.dart' as ll;
 import '../../features/posts/data/posts_repository.dart';
 import '../../features/posts/domain/post.dart';
 import '../../shared/connectivity/app_connectivity.dart';
+import '../../shared/connectivity/map_refresh_notifier.dart';
 import '../../shared/geo/geo_utils.dart';
 import '../../shared/geo/location_access_exception.dart';
 import '../../shared/geo/location_service.dart';
@@ -71,6 +72,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _locationBlocked = false;
 
   StreamSubscription<bool>? _onlineSub;
+  VoidCallback? _mapRefreshListener;
   late final Future<bool> Function() _resolveCheckOnline;
   late final Stream<bool> _resolveWatchOnline;
 
@@ -104,12 +106,20 @@ class _HomeScreenState extends State<HomeScreen> {
         setState(() => _isOnline = true);
       },
     );
+    _mapRefreshListener = () {
+      if (!mounted || !_isOnline || _locationBlocked) return;
+      unawaited(_refreshSnapshotAndPosts());
+    };
+    MapRefreshNotifier.instance.generation.addListener(_mapRefreshListener!);
     unawaited(_bootstrap());
   }
 
   @override
   void dispose() {
     _onlineSub?.cancel();
+    if (_mapRefreshListener != null) {
+      MapRefreshNotifier.instance.generation.removeListener(_mapRefreshListener!);
+    }
     super.dispose();
   }
 

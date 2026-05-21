@@ -126,10 +126,10 @@ lib/
     features/
       auth/data/            # AuthService (email sign-in, register, sign-out)
       posts/
-        data/               # PostsRepository (Firestore queries, update, delete)
-        domain/             # Post model
+        data/               # PostsRepository, OfflinePostQueue, PostSyncService
+        domain/             # Post, PendingPost models
     screens/                # UI: splash, nav shell, map, my notes, create, settings, auth sheet
-    shared/                 # errors, location, geo, map tiles, settings, widgets
+    shared/                 # connectivity, errors, location, geo, map tiles, settings
     theme/                  # ZanzoTheme (Material 3)
 ```
 
@@ -158,6 +158,19 @@ firebase deploy --only firestore
 firebase deploy --only storage
 ```
 
+### Offline, sync, and efficiency
+
+| Topic | Behaviour |
+|-------|-----------|
+| **Internet** | Required for Firebase and for **map tiles** (online basemap; limited tile cache only on repeat views). |
+| **Map while offline** | Full-screen “You are offline” — other people’s notes are not loaded. |
+| **Post while offline** | **Signed-in only.** Note + GPS saved in a local queue (`SharedPreferences` + optional photo file). **My Notes** shows “Waiting to upload”. |
+| **Back online** | `PostSyncService` uploads the queue to Firestore/Storage, shows success or retry snackbars, and **refreshes the map** automatically. |
+| **Firestore cache** | On Android, `persistenceEnabled: true` in `main.dart` — may help brief read resilience; writes still use the offline queue. |
+| **Nearby query** | Loads up to 200 recent posts, filters within ~100 m on device (no geo index — appropriate for campus-scale use). |
+
+**Marker demo — offline upload (~1 min, optional):** Sign in → enable airplane mode → **Create** → drop a short note → **My Notes** (pending) → disable airplane mode → snackbar “uploaded” → **Map** shows your pin (auto-refresh).
+
 ### Device compatibility
 
 | Platform | Status | Notes |
@@ -178,8 +191,10 @@ If a platform behaves differently, it will be documented here so markers can rep
 2. Grant location → view nearby notes (or demo notes if none exist).  
 3. Tap a pin → read note content (and photo, if attached).  
 4. **Create** tab → sign in with test account → drop a short note (optional photo).  
-5. **My notes** → confirm new note → **Edit(Update)** (if within 30 min) or **Delete**.  
+5. **My notes** → confirm new note → **Edit** (if within 30 min) or **Delete**.  
 6. **Settings** → theme / pin customisation → **Sign out**.
+
+Optional: offline queue demo — see [Offline, sync, and efficiency](#offline-sync-and-efficiency).
 
 ### Known limitations / future work
 

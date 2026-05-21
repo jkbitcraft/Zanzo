@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../features/posts/data/post_sync_service.dart';
 import 'app_connectivity.dart';
+import 'map_refresh_notifier.dart';
 
 /// Listens for connectivity and uploads offline note queues when back online.
 class ConnectivitySyncScope extends StatefulWidget {
@@ -23,9 +24,9 @@ class _ConnectivitySyncScopeState extends State<ConnectivitySyncScope> {
   void initState() {
     super.initState();
     _onlineSub = AppConnectivity.watchOnline().listen((online) {
-      if (online) unawaited(_flush(showSnackBar: true));
+      if (online) unawaited(_flush(showFeedback: true));
     });
-    unawaited(_flush(showSnackBar: false));
+    unawaited(_flush(showFeedback: false));
   }
 
   @override
@@ -34,18 +35,40 @@ class _ConnectivitySyncScopeState extends State<ConnectivitySyncScope> {
     super.dispose();
   }
 
-  Future<void> _flush({required bool showSnackBar}) async {
-    final count = await _sync.flushPendingQueue();
-    if (!mounted || count == 0 || !showSnackBar) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          count == 1
-              ? '1 offline note uploaded.'
-              : '$count offline notes uploaded.',
+  Future<void> _flush({required bool showFeedback}) async {
+    final result = await _sync.flushPendingQueue();
+    if (!mounted || !result.hadWork) return;
+
+    if (result.uploaded > 0) {
+      MapRefreshNotifier.instance.requestRefresh();
+    }
+
+    if (!showFeedback) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    if (result.uploaded > 0) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            result.uploaded == 1
+                ? '1 offline note uploaded. Map refreshed.'
+                : '${result.uploaded} offline notes uploaded. Map refreshed.',
+          ),
         ),
-      ),
-    );
+      );
+    }
+    if (result.failed > 0) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            result.failed == 1
+                ? '1 note could not upload yet. Will retry when online.'
+                : '${result.failed} notes could not upload yet. Will retry when online.',
+          ),
+          backgroundColor: Theme.of(context).colorScheme.errorContainer,
+        ),
+      );
+    }
   }
 
   @override

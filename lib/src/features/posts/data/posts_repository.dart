@@ -22,6 +22,9 @@ class PostsRepository {
   /// client-side by distance to avoid complex geo-indexing at this stage.
   ///
   /// Returns up to [maxRandom] random posts within [radiusMeters] of (lat, lon).
+  ///
+  /// Fetches at most [fetchCap] recent posts app-wide, then filters by distance
+  /// on the client (simple for a campus-scale MVP without geo indexes).
   Future<List<Post>> getNearbyRandomPosts({
     required double centerLat,
     required double centerLon,
