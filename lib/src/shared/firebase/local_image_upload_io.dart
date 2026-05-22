@@ -1,3 +1,5 @@
+// Mobile/desktop: upload a JPEG file from disk to Firebase Storage.
+
 import 'dart:io';
 
 import 'package:firebase_storage/firebase_storage.dart';

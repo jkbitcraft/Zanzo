@@ -2,21 +2,12 @@ import 'package:geolocator/geolocator.dart';
 
 import 'location_access_exception.dart';
 
-/// Centralised "ask for permission then read GPS" flow.
-///
-/// Both the home screen and the create-note screen need the user's current
-/// location and have to handle the same three failure modes (services off,
-/// permission denied this run, permission denied forever). Keeping that logic
-/// in one place avoids the two copies drifting apart over time.
+/// Ask for location permission once, then read GPS for map and create screens.
 class LocationService {
   LocationService._();
 
-  /// Returns the current device position, or throws a [StateError] whose
-  /// message is suitable for showing to the user.
-  ///
-  /// [purpose] is a short human-readable phrase (e.g. "view nearby notes",
-  /// "drop a note") that gets folded into the permission-denied error so the
-  /// caller doesn't have to write its own message.
+  /// Current position, or throws if GPS is off or permission was denied.
+  /// [purpose] is a short phrase for error text (e.g. "view nearby notes").
   static Future<Position> getCurrentOrThrow({required String purpose}) async {
     final enabled = await Geolocator.isLocationServiceEnabled();
     if (!enabled) {

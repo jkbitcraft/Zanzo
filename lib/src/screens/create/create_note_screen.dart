@@ -1,3 +1,5 @@
+// Drop a new note at your GPS: text, optional photo, sign-in, and offline queue.
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -17,7 +19,7 @@ import '../../shared/errors/user_facing_error.dart';
 import '../../shared/widgets/xfile_preview.dart';
 import '../auth/sign_in_sheet.dart';
 
-/// Hard cap for note text length, surfaced in the UI as a `0/100` counter.
+/// Maximum characters in a note (shown as 0/100 in the form).
 const int kNoteMaxLength = 100;
 
 class CreateNoteScreen extends StatelessWidget {
@@ -30,10 +32,10 @@ class CreateNoteScreen extends StatelessWidget {
         _firestore = firestore,
         _checkOnline = checkOnline;
 
-  /// Optional override for tests; defaults to [FirebaseAuth.instance].
+  /// For tests only; normally uses real sign-in.
   final FirebaseAuth? _auth;
 
-  /// Optional override for tests; defaults to [FirebaseFirestore.instance] on submit.
+  /// For tests only; normally uses the real database when saving.
   final FirebaseFirestore? _firestore;
 
   final Future<bool> Function()? _checkOnline;

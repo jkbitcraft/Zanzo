@@ -1,8 +1,10 @@
+// Turn thrown errors into short text for snackbars and dialogs.
+
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../geo/location_access_exception.dart';
 
-/// Maps thrown errors to short messages suitable for UI display.
+/// One friendly message for any error the UI should show.
 String userFacingErrorMessage(Object error) {
   if (error is FirebaseAuthException) {
     return firebaseAuthErrorMessage(error);
@@ -19,7 +21,7 @@ String userFacingErrorMessage(Object error) {
   return 'Something went wrong. Please try again.';
 }
 
-/// Firebase Auth error codes → readable feedback for sign-in / sign-up.
+/// Sign-in and sign-up error codes as plain English.
 String firebaseAuthErrorMessage(FirebaseAuthException error) {
   switch (error.code) {
     case 'invalid-email':

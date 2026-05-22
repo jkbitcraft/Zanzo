@@ -1,6 +1,8 @@
+// Tells the map screen to reload pins after offline notes finish uploading.
+
 import 'package:flutter/foundation.dart';
 
-/// Signals [HomeScreen] to reload nearby posts (e.g. after offline sync).
+/// Bump this when the map should fetch nearby notes again.
 class MapRefreshNotifier {
   MapRefreshNotifier._();
 

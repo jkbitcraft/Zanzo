@@ -1,3 +1,5 @@
+// Short branded screen shown when the app first opens, then go to the main app.
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';

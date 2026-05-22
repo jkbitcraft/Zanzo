@@ -1,3 +1,5 @@
+// Unit tests for saving a pending note to JSON and back.
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zanzo/src/features/posts/domain/pending_post.dart';
 

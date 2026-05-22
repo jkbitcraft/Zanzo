@@ -3,11 +3,8 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/services.dart';
 
-/// Observes device network presence for gating Firestore and the map.
-///
-/// If the native plugin is not registered (e.g. hot reload after adding the
-/// package), checks assume online so the map still loads; do a full restart:
-/// `flutter run`.
+/// Checks if the phone has Wi‑Fi or mobile data (map and sync need this).
+/// If the plugin is missing after hot reload, we assume online — do a full restart.
 class AppConnectivity {
   AppConnectivity._();
 

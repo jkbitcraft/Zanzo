@@ -1,3 +1,5 @@
+// Mobile/desktop: copy a picked photo into the offline queue folder.
+
 import 'dart:io';
 
 Future<void> copyPendingImageFile(String source, String dest) async {

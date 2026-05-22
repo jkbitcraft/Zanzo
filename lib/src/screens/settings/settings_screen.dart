@@ -1,3 +1,5 @@
+// Theme, map pin colour, account sign-in/out, and email verification.
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -9,9 +11,7 @@ import '../auth/sign_in_sheet.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  /// 6 distinct pin colors — picked from Material's 600 weight and
-  /// spaced evenly around the colour wheel so no two read as variants
-  /// of the same hue. Fits on a single row on a standard-width phone.
+  /// Six pin colours the user can pick in settings (one row on a phone).
   static const _pinColors = <Color>[
     Color(0xFFE53935), // red
     Color(0xFFFB8C00), // orange (true orange, not red-orange)

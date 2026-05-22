@@ -1,3 +1,5 @@
+// Unit tests for turning errors into short messages for the user.
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zanzo/src/shared/errors/user_facing_error.dart';

@@ -1,3 +1,5 @@
+// Distance between two GPS points in metres (used for unlock radius and clustering).
+
 import 'dart:math';
 
 class GeoUtils {

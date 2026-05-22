@@ -1,3 +1,5 @@
+// Unit tests for saving and listing notes while offline.
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zanzo/src/features/posts/data/offline_post_queue.dart';

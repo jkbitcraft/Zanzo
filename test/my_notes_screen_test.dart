@@ -1,3 +1,5 @@
+// Widget tests for my notes: sign-in prompt, list, edit, and delete.
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';

@@ -9,21 +9,8 @@ import '../settings/app_settings.dart';
 import 'osm_tile_cache_dir_io.dart'
     if (dart.library.html) 'osm_tile_cache_dir_stub.dart';
 
-/// Shared map-tile provider with policy-friendly defaults.
-///
-/// Originally written for OSM's own `tile.openstreetmap.org` (see the OSMF
-/// Tile Usage Policy: https://operations.osmfoundation.org/policies/tiles/),
-/// but we now use **CARTO** raster tiles (Voyager in light mode, `dark_all`
-/// in dark mode) instead — CARTO serves OSM-derived tiles for free with no
-/// API key, and the same hygiene (identifiable User-Agent + persistent cache)
-/// is good practice everywhere.
-///
-/// Centralises:
-///   * a distinct, contactable `User-Agent`,
-///   * a long-lived on-disk tile cache that respects HTTP cache headers
-///     (so we don't re-download tiles users have already seen),
-///   * a single tile-provider instance reused across rebuilds.
-/// CARTO basemap URL for [flutter_map]'s [TileLayer].
+/// Map background tiles (CARTO light/dark), cached on disk with a clear app name.
+/// CARTO basemap URL for the map widget.
 String cartoBasemapUrlTemplate({
   required AppSettings settings,
   required Brightness platformBrightness,

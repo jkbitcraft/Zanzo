@@ -1,3 +1,5 @@
+// Error type when GPS is off or the user denied location permission.
+
 /// Thrown when GPS cannot be used (disabled or permission denied).
 class LocationAccessException implements Exception {
   LocationAccessException([String? message])

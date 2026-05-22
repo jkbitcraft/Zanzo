@@ -1,3 +1,5 @@
+// Root of the app: themes, routes (splash then main tabs), and user settings.
+
 import 'package:flutter/material.dart';
 
 import '../screens/nav/nav_shell.dart';

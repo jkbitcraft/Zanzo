@@ -1,3 +1,5 @@
+// Save notes on the device when offline; sync later when back online.
+
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';

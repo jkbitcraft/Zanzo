@@ -1,3 +1,5 @@
+// Wraps the app: when network returns, upload offline notes and refresh the map.
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';

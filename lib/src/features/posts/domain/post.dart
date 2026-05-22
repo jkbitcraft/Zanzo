@@ -1,3 +1,5 @@
+// One note on the map: text, GPS, expiry, optional photo, and soft-delete flag.
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class Post {

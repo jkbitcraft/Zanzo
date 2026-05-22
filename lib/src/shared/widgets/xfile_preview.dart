@@ -1,9 +1,11 @@
+// Small preview of a photo the user picked (phone file or web bytes).
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'xfile_preview_io.dart' if (dart.library.html) 'xfile_preview_web.dart';
 
-/// Preview for a picked [XFile] on mobile (file path) and web (bytes).
+/// Thumbnail of a picked image before upload.
 class XFilePreview extends StatelessWidget {
   const XFilePreview({
     super.key,

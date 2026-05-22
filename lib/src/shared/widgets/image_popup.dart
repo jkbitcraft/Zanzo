@@ -1,10 +1,8 @@
+// Full-screen photo viewer with pinch-zoom; tap outside or close to dismiss.
+
 import 'package:flutter/material.dart';
 
-/// Opens a modal popup that shows [url] at large size. The popup can be
-/// dismissed by either tapping outside the image (the standard
-/// [showDialog] barrier) or by tapping the close button rendered in the
-/// top-right corner of the popup. The image itself supports pinch-zoom
-/// and pan via [InteractiveViewer].
+/// Show a note photo large in a dialog.
 Future<void> showImagePopup(BuildContext context, String url) {
   return showDialog<void>(
     context: context,
@@ -74,9 +72,7 @@ Future<void> showImagePopup(BuildContext context, String url) {
   );
 }
 
-/// Small "this note has a photo" badge. Tapping it opens [showImagePopup]
-/// with the given [imageUrl]. Sized to sit comfortably next to the other
-/// pill/icon badges typically shown in the top-right corner of a note card.
+/// Small photo badge on a note card; tap to open the full image.
 class NoteImageBadge extends StatelessWidget {
   const NoteImageBadge({super.key, required this.imageUrl});
 

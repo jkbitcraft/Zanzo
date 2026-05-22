@@ -1,3 +1,5 @@
+// Widget tests for the create note form and sign-in gate.
+
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

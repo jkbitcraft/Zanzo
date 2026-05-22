@@ -1,3 +1,5 @@
+// List of notes you created: edit, delete, expiry countdown, and offline queue.
+
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -21,10 +23,10 @@ class MyNotesScreen extends StatelessWidget {
   })  : _auth = auth,
         _firestore = firestore;
 
-  /// Optional override for tests; defaults to [FirebaseAuth.instance].
+  /// For tests only; normally uses real sign-in.
   final FirebaseAuth? _auth;
 
-  /// Optional override for tests; defaults to [FirebaseFirestore.instance].
+  /// For tests only; normally uses the real database.
   final FirebaseFirestore? _firestore;
 
   @override
@@ -96,13 +98,13 @@ class _MyNotesList extends StatefulWidget {
 class _MyNotesListState extends State<_MyNotesList> {
   late final PostsRepository _repo = PostsRepository(widget.firestore);
 
-  /// Post IDs hidden optimistically until Firestore confirms delete (or rollback).
+  /// Hide a card right after delete; show again if the server says it failed.
   final Set<String> _optimisticallyDeleted = {};
 
-  /// Local overrides shown immediately after edit until the stream catches up.
+  /// Show edited text right away until the live list matches the server.
   final Map<String, Post> _optimisticEdits = {};
 
-  /// Drives the per-second countdown rebuild without reissuing Firestore reads.
+  /// Tick every second so expiry countdown text updates on screen.
   late final Timer _ticker;
 
   @override
@@ -159,6 +161,7 @@ class _MyNotesListState extends State<_MyNotesList> {
         .toList();
   }
 
+  // Show new text on the card first; undo if the server update fails.
   Future<void> _handleEdit(Post post) async {
     final result = await showModalBottomSheet<_EditResult>(
       context: context,
@@ -201,6 +204,7 @@ class _MyNotesListState extends State<_MyNotesList> {
     }
   }
 
+  // Hide the card after confirm; bring it back if delete fails on the server.
   Future<void> _handleDelete(Post post) async {
     final ok = await showDialog<bool>(
       context: context,

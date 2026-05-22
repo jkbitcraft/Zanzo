@@ -1,3 +1,5 @@
+// Counts how many offline notes uploaded successfully or failed.
+
 /// Outcome of uploading locally queued notes to Firestore.
 class PostSyncResult {
   const PostSyncResult({required this.uploaded, required this.failed});

@@ -1,3 +1,5 @@
+// Bottom sheet: log in, register, forgot password, and show errors.
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -8,7 +10,7 @@ class SignInSheet extends StatefulWidget {
   const SignInSheet({super.key, AuthService? authService})
       : _authService = authService;
 
-  /// Optional override for tests; defaults to [FirebaseAuth.instance].
+  /// For tests only; normally uses real Firebase auth.
   final AuthService? _authService;
 
   @override

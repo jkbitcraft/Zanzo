@@ -1,3 +1,5 @@
+// Unit tests for sign-in, sign-out, and email verification helpers.
+
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zanzo/src/features/auth/data/auth_service.dart';

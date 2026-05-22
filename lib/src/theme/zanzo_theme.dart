@@ -1,3 +1,5 @@
+// Light and dark app colours and fonts (DM Sans body, Fraunces titles).
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 

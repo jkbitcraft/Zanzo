@@ -1,3 +1,5 @@
+// Map tab: show nearby notes as pins, unlock within 100 m, cluster close pins.
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -20,7 +22,7 @@ import '../../shared/errors/user_facing_error.dart';
 import '../../shared/widgets/image_popup.dart';
 import '../../shared/widgets/map_requirement_blocker.dart';
 
-/// Supplies GPS for the map; used in tests to avoid real [Geolocator] calls.
+/// Fake GPS for tests so we do not call the real location plugin.
 typedef HomeScreenPositionOverride = Future<Position> Function();
 
 class HomeScreen extends StatefulWidget {
@@ -35,21 +37,23 @@ class HomeScreen extends StatefulWidget {
         _checkOnline = checkOnline,
         _watchOnline = watchOnline;
 
-  /// Optional override for tests; defaults to [FirebaseFirestore.instance].
+  /// For tests only; normally uses the real database.
   final PostsRepository? _postsRepository;
 
-  /// Optional override for tests; defaults to [LocationService.getCurrentOrThrow].
+  /// For tests only; normally uses [LocationService].
   final HomeScreenPositionOverride? _fetchPosition;
 
-  /// Optional override for tests; defaults to [AppConnectivity.isOnline].
+  /// For tests only; normally checks if the device is online.
   final Future<bool> Function()? _checkOnline;
 
-  /// Optional override for tests; defaults to [AppConnectivity.watchOnline].
+  /// For tests only; normally listens for online/offline changes.
   final Stream<bool>? _watchOnline;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
+
+// --- Map screen state: location, online status, pins, and bottom sheets ---
 
 class _HomeScreenState extends State<HomeScreen> {
   late final PostsRepository _repo =
@@ -57,10 +61,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   static const double _kInitialZoom = 17.5;
 
-  /// Notes are only readable when the user is within this distance of them.
+  /// You must be this close (metres) to open a note.
   static const double _kUnlockMeters = 100;
 
-  /// Pins within this many metres of the tapped pin are shown together.
+  /// Pins closer than this (metres) open in one list together.
   static const double _kClusterMeters = 5;
 
   final _mapController = MapController();
@@ -127,6 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  // First load: check network, then GPS and nearby notes.
   Future<void> _bootstrap() async {
     final online = await _resolveCheckOnline();
     if (!mounted) return;
@@ -184,6 +189,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  // Live list of notes near the user; debounced so the map does not flicker.
   void _listenNearbyPosts(Position pos, {required bool recenter}) {
     _postsSub?.cancel();
     _postsDebounce?.cancel();
@@ -636,8 +642,7 @@ String _approxDistanceLabel(double meters) {
   return '~${rounded}m';
 }
 
-/// Bottom sheet listing every note in a pin cluster, with distance from the
-/// user and proximity lock (same rules as the reference app).
+/// Bottom sheet when several notes share one pin: list with distance and lock rules.
 class _NoteClusterSheet extends StatelessWidget {
   const _NoteClusterSheet({
     required this.posts,

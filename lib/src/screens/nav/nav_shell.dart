@@ -1,3 +1,5 @@
+// Bottom tabs (or side rail on wide screens): map, my notes, create, settings.
+
 import 'package:flutter/material.dart';
 
 import '../../shared/connectivity/connectivity_sync_scope.dart';
@@ -60,6 +62,7 @@ class _NavShellState extends State<NavShell> {
     );
   }
 
+  // Layout for a narrow phone: tabs along the bottom.
   Widget _narrowShell() {
     return Scaffold(
       body: _tabBody(),
@@ -78,6 +81,7 @@ class _NavShellState extends State<NavShell> {
     );
   }
 
+  // Layout for a wide window: tabs on the left, content centred up to 1200px.
   Widget _wideShell(ColorScheme scheme) {
     return Scaffold(
       body: Row(
@@ -123,8 +127,7 @@ class _NavShellState extends State<NavShell> {
             return shell;
           }
 
-          // Letterbox gutters on very wide Chrome/desktop use the active
-          // app theme (light/dark/system), not the browser default canvas.
+          // On a very wide window, fill the side areas with the app background colour.
           return ColoredBox(
             color: theme.scaffoldBackgroundColor,
             child: Center(

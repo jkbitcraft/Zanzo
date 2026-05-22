@@ -1,3 +1,5 @@
+// Read and write notes in Firestore: nearby map, my list, create, edit, delete.
+
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -18,7 +20,7 @@ class PostsRepository {
   /// How long a note is visible from the time it was dropped.
   static const Duration noteLifetime = Duration(days: 7);
 
-  /// Max Firestore documents read per map refresh/stream (campus-scale cap).
+  /// Limit how many recent notes we load from the database per map refresh.
   static const int defaultNearbyFetchCap = 50;
 
   Query<Map<String, dynamic>> _recentPostsQuery({int? fetchCap}) {
@@ -31,7 +33,7 @@ class PostsRepository {
         .limit(fetchCap ?? defaultNearbyFetchCap);
   }
 
-  /// Filters [docs] to non-expired posts within [radiusMeters], then samples [maxRandom].
+  /// Keep notes inside the radius and not expired; pick up to [maxRandom] at random.
   static List<Post> filterNearbyPosts({
     required Iterable<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
     required double centerLat,

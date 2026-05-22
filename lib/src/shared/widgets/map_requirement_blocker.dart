@@ -1,6 +1,8 @@
+// Full-screen message when the map cannot run (offline or no GPS).
+
 import 'package:flutter/material.dart';
 
-/// Full-screen state shown instead of the map when a hard requirement is missing.
+/// Shown instead of the map when internet or location is required but missing.
 class MapRequirementBlocker extends StatelessWidget {
   const MapRequirementBlocker({
     super.key,

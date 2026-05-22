@@ -1,12 +1,9 @@
+// Saved user choices: light/dark theme, map style, pin colour and icon.
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Icon choices for the map pin. Kept as a `const` list of real
-/// `Icons.*` references so Flutter's icon tree-shaker retains them in
-/// release builds (synthesising `IconData` from a stored `codePoint`
-/// would be stripped out).
-///
-/// Index 0 is the default (heart).
+/// Pin icon choices in settings (heart is index 0). Listed here so release builds keep them.
 const List<IconData> kPinIconChoices = <IconData>[
   Icons.favorite,
   Icons.star,

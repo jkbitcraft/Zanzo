@@ -1,3 +1,5 @@
+// Unit tests for distance between two GPS points.
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zanzo/src/shared/geo/geo_utils.dart';
 

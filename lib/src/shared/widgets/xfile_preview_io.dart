@@ -1,3 +1,5 @@
+// Phone/desktop image preview from a file on disk.
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';

@@ -1,3 +1,5 @@
+// Sign-in, sign-up, sign-out, password reset, and email verification helpers.
+
 import 'package:firebase_auth/firebase_auth.dart';
 
 class AuthService {

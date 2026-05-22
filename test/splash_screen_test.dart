@@ -1,3 +1,5 @@
+// Widget tests for the splash logo and navigation to the main app.
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zanzo/src/screens/splash/splash_screen.dart';

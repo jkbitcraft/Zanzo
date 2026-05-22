@@ -1,4 +1,6 @@
-/// A note waiting to upload when the device is back online.
+// A note saved on the device while offline, waiting to upload later.
+
+/// Fields for one queued note (text, GPS, optional local photo path).
 class PendingPost {
   PendingPost({
     required this.postId,
